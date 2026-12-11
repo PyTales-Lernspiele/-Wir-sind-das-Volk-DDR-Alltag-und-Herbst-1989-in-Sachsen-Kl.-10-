@@ -1,289 +1,686 @@
 'use strict';
 
 const game = document.querySelector('#game');
-const panel = document.querySelector('#panel');
-const saveKey = 'pytales:' + story.title;
-let history = [];
-let view = 'cover';
-let earlierEdition = false;
-let previousPicture;
-let previousChapter;
+const dialog = document.querySelector('#panel');
+const dialogBody = document.querySelector('#panel-body');
+const saveKey = 'pytales:ring:reportage:1';
+const stages = ['opening', 'consequence', 'map', 'location', 'letters', 'listening', 'report'];
+const allPoints = story.days.flatMap((day) => [...day.city.points, ...day.home.points]);
+const chapterDates = ['7. Mai', '4. September', '9. Oktober'];
+const chapterTitles = ['Die Kommunalwahl', 'Auf dem Kirchhof', 'Der Montag am Ring'];
+const chapterArt = ['wahllokal', 'kirchhof', 'ring'];
+const artAlt = {
+  titel:
+    'Eine rot-weiße Straßenbahn in der Leipziger Innenstadt, dahinter Kirchturm und tief stehende Sonne.',
+  'kueche-mai': 'Zwei Generationen mit Heft und Radio an einem Küchentisch im hellen Fensterlicht.',
+  'kueche-oktober': 'Derselbe Küchentisch, über dem Heft und dem Radio brennt die Lampe.',
+  wahllokal: 'Menschen stehen bei der Auszählung in einem Schulzimmer um einen Tisch.',
+  kirchhof: 'Menschen drängen sich auf dem Platz vor der Nikolaikirche.',
+  druckerei: 'Abzüge und Papierstreifen an einem Tisch in der Druckerei.',
+  ring: 'Menschen auf dem Karl-Marx-Platz vor dem Gewandhaus im Abendlicht.'
+};
+const icons = {
+  book: '<path d="M3 4.5c3-.9 6-.4 9 1.5 3-1.9 6-2.4 9-1.5v14c-3-.8-6-.4-9 1.5-3-1.9-6-2.3-9-1.5zM12 6v14"/>',
+  archive: '<path d="M3 5h18v4H3zM5 9v11h14V9M10 13h4"/>',
+  sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8c2 2 2 6 0 8m3-11c4 4 4 10 0 14"/>',
+  mute: '<path d="M3 9h4l5-4v14l-5-4H3zM17 9l5 6m0-6-5 6"/>',
+  pin: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/>',
+  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  letter: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m4 7 8 6 8-6"/>',
+  check: '<path d="m4 12 5 5L20 6"/>'
+};
 
-function element(tag, text, className) {
+function el(tag, value, className) {
   const node = document.createElement(tag);
-  if (text) node.textContent = text;
+  if (value !== undefined) node.textContent = value;
   if (className) node.className = className;
   return node;
 }
-
-function button(label, style, action) {
-  const node = element('button', label, style);
-  node.type = 'button';
-  node.addEventListener('click', action);
+function icon(key) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('icon');
+  svg.innerHTML = icons[key];
+  return svg;
+}
+function button(label, className, handler, glyph) {
+  const b = el('button', label, className);
+  b.type = 'button';
+  if (glyph) b.append(icon(glyph));
+  b.addEventListener('click', handler);
+  return b;
+}
+function picture(key, className) {
+  const img = el('img', undefined, className);
+  img.src = 'bilder/' + key + '.webp';
+  img.alt = artAlt[key];
+  return img;
+}
+function pill(text, glyph) {
+  const node = el('span', undefined, 'meta-item');
+  node.append(icon(glyph), text);
   return node;
 }
-
-function heading(tag, text) {
-  const title = element(tag, text);
-  title.tabIndex = -1;
-  return title;
+function lead(text) {
+  return el('p', text, 'eyebrow');
 }
-
-function destination(choice, path) {
-  if (earlierEdition && choice.previousTarget) return choice.previousTarget;
-  if (!choice.target.startsWith('schluss-')) return choice.target;
-  const branch = path.find(item => story.routeEndings[item.scene]);
-  if (branch) return story.routeEndings[branch.scene];
-  const secondLife = path.some(item => item.scene === story.endingRouteScene);
-  return 'ende-' + ((secondLife ? 2 : 0) + Number(choice.target.slice(-1)));
+function textForName(text) {
+  return text.replaceAll('{name}', () => state.name);
 }
-
-function available(choice, path) {
-  return !choice.requires || path.some(item => item.scene === choice.requires);
+function currentDay() {
+  return story.days[state.day];
 }
-
-function currentKey() {
-  const last = history.at(-1);
-  if (!last || view === 'result') return last?.scene || 'start';
-  return destination(story.scenes[last.scene].choices[last.pick], history);
+function currentSite() {
+  return currentDay()[state.routes[state.day]];
 }
-
-function persist() {
-  try { localStorage.setItem(saveKey, JSON.stringify({history, view, edition: 2, earlierEdition})); } catch { /* Play continues without storage. */ }
+function freshState(name) {
+  return {
+    name,
+    stage: 'opening',
+    opening: null,
+    day: 0,
+    routes: [],
+    notes: [],
+    letter: 0,
+    replies: [],
+    detail: null
+  };
 }
-
-function restore() {
+function readState() {
   try {
-    const saved = JSON.parse(localStorage.getItem(saveKey));
-    if (!saved || !['scene', 'result', 'ending'].includes(saved.view) || !Array.isArray(saved.history)) return;
-    const oldBranchVisited = saved.history.some(item => /^weg-(?:[3-9]|1[01])(?:-|$)/.test(item?.scene));
-    earlierEdition = saved.earlierEdition === true || (!saved.edition && oldBranchVisited);
-    let key = 'start';
-    const prior = [];
-    for (const item of saved.history) {
-      if (item.scene !== key || !Number.isInteger(item.pick)) return;
-      const choice = story.scenes[key]?.choices[item.pick];
-      if (!choice || !available(choice, prior)) return;
-      prior.push(item);
-      key = destination(choice, prior);
-    }
-    if (saved.view === 'result' && !saved.history.length) return;
-    if (saved.view === 'ending' && !story.endings[key]) {
-      if (!story.scenes[key]) return;
-      saved.view = 'scene'; // Earlier releases ended at what is now the second act.
-    }
-    if (saved.view === 'scene' && !story.scenes[key]) return;
-    history = saved.history;
-    view = saved.view;
-  } catch { /* Missing or obsolete save. */ }
-}
-
-function openPanel(title, content) {
-  panel.querySelector('h2').textContent = title;
-  panel.querySelector('#panelBody').replaceChildren(...content);
-  if (!panel.open) panel.showModal();
-}
-
-function showSources() {
-  const entries = story.sources.map(([publisher,title,url,note]) => {
-    const row = element('li');
-    const link = element('a', publisher + ' · ' + title);
-    link.href = url;
-    row.append(link, element('p', note));
-    return row;
-  });
-  const list = element('ul');
-  list.append(...entries);
-  openPanel('Quellen & Spielwelt', [element('p', story.role), element('p','Die Figuren und ihre Gespräche sind erfunden. Die eigens illustrierten Szenen sind Rekonstruktionen.'),list]);
-}
-
-function journal() {
-  const list = element('ol');
-  for (const item of history) {
-    const scene = story.scenes[item.scene];
-    const choice = scene.choices[item.pick];
-    const row = element('li');
-    row.append(element('strong',choice.label), element('p',choice.result || story.scenes[choice.target]?.text || story.endings[choice.target]?.text));
-    list.append(row);
+    const s = JSON.parse(localStorage.getItem(saveKey));
+    if (
+      !s ||
+      !stages.includes(s.stage) ||
+      typeof s.name !== 'string' ||
+      !s.name.trim() ||
+      !Number.isInteger(s.day) ||
+      !story.days[s.day]
+    )
+      return null;
+    if (!Array.isArray(s.routes) || !Array.isArray(s.notes) || !Array.isArray(s.replies)) return null;
+    if (s.routes.some((x) => !['city', 'home'].includes(x))) return null;
+    if (s.stage !== 'opening' && !story.opening.choices[s.opening]) return null;
+    if (
+      (s.stage === 'location' && !s.routes[s.day]) ||
+      (s.stage === 'letters' && (!s.routes[s.day] || !story.letters[s.day]))
+    )
+      return null;
+    return s;
+  } catch {
+    return null;
   }
-  if (!history.length) return element('p','Deine erste Entscheidung steht noch aus.');
-  return list;
 }
-
-function plate(index, animatePicture) {
-  const figure = element('figure', '', 'plate');
-  const img = element('img');
-  img.src = 'bilder/szene-' + index + '.webp';
-  img.alt = story.images[index];
-  img.width = 512;
-  img.height = 512;
-  img.className = 'illustration';
-  const caption = element('figcaption');
-  caption.append(element('span', story.images[index]));
-  const enlarge = button('Vergrößern', 'picture-button', () => {
-    const full = img.cloneNode();
-    full.className = 'full-picture';
-    openPanel('Szenenbild', [full, element('p', story.images[index])]);
-  });
-  caption.append(enlarge);
-  figure.append(img, caption);
-  if (animatePicture && previousPicture !== undefined && previousPicture !== index && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const previous = element('img', '', 'previous-picture');
-    previous.alt = '';
-    previous.setAttribute('aria-hidden', 'true');
-    previous.src = 'bilder/szene-' + previousPicture + '.webp';
-    figure.append(previous);
-    previous.addEventListener('animationend', () => previous.remove(), {once:true});
+let state = readState();
+let onCover = !state;
+let soundOn = false;
+let storageError = false;
+function persist() {
+  try {
+    localStorage.setItem(saveKey, JSON.stringify(state));
+  } catch {
+    storageError = true;
   }
-  previousPicture = index;
-  return figure;
 }
-
-function go(next) {
-  view = next;
+function go(stage) {
+  state.stage = stage;
+  onCover = false;
   persist();
   render(true);
 }
-
-function actTitle(chapter) {
-  if (chapter <= 2 || (chapter === 3 && !history.some(item => item.scene === 'weg-2'))) return story.acts[0];
-  const second = history.some(item => item.scene === story.endingRouteScene);
-  if (chapter <= 11) return story.acts[second ? 2 : 1];
-  if (chapter <= 14) return story.acts[3];
-  return story.acts[chapter <= 16 ? 4 : 5];
+function openPanel(title, ...nodes) {
+  document.querySelector('#panel-title').textContent = title;
+  dialogBody.replaceChildren(...nodes);
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+  document.querySelector('#dismiss').focus();
 }
-
-function chapterCount() { return earlierEdition ? 9 : story.chapters; }
-
-function showJournal() {
-  const subject = element('p',story.goal,'journal-goal');
-  const log = journal();
-  const content = [subject,log];
-  if (earlierEdition) {
-    content.push(button('Am früheren Abzweig weiterspielen', 'primary', () => {
-      const gate = history.findIndex(item => story.scenes[item.scene]?.choices[item.pick].previousTarget);
-      if (gate < 0) return;
-      openConfirmation(gate);
-    }));
+function sourceDetail(item, expanded) {
+  const card = el('details', undefined, 'source-card');
+  card.open = expanded;
+  const summary = el('summary');
+  summary.append(lead(item.type), el('strong', item.title), el('small', item.date));
+  const body = el('div', undefined, 'source-body');
+  if (item.id === 'zeitbild') {
+    const figure = el('figure', undefined, 'archive-photo');
+    const photo = el('img');
+    photo.src = 'archiv/Bundesarchiv_Bild_183-1989-1023-022.jpg';
+    photo.loading = 'lazy';
+    photo.alt =
+      'Schwarzweißaufnahme von oben. Ein Zug von Menschen folgt der Straßenkurve, rechts unter einer Laterne ist ein helles Transparent zu sehen.';
+    photo.width = 779;
+    photo.height = 532;
+    const caption = el(
+      'figcaption',
+      'Leipzig, 23. Oktober 1989. Bundesarchiv, Bild 183-1989-1023-022 / Friedrich Gahlbeck / '
+    );
+    const licence = el('a', 'CC BY-SA 3.0 DE');
+    licence.href = 'https://creativecommons.org/licenses/by-sa/3.0/de/';
+    licence.target = '_blank';
+    licence.rel = 'noopener noreferrer';
+    caption.append(licence);
+    figure.append(photo, caption);
+    body.append(figure);
   }
-  openPanel('Dein Spielweg',content);
+  body.append(el('p', item.provenance), el('p', item.locator), el('p', item.note));
+  for (const [label, url] of [
+    [item.readingLabel || 'Lesefassung öffnen', item.readingUrl],
+    ['Genaue Fundstelle öffnen', item.url],
+    ['Ergänzenden Beleg öffnen', item.secondaryUrl]
+  ]) {
+    if (!url) continue;
+    const link = el('a', label + ' ↗');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    body.append(link);
+  }
+  card.append(summary, body);
+  return card;
 }
-
-function openConfirmation(gate) {
-  const body = panel.querySelector('#panelBody');
-  body.replaceChildren(element('p','Deine bisherigen Entscheidungen bis zur Wahl des Lebenswegs bleiben erhalten. Die späteren Kapitel spielst du in der erweiterten Fassung erneut.'),
-    button('Erweiterte Kapitel beginnen','primary',()=>{
-      history = history.slice(0,gate+1);
-      earlierEdition = false;
-      panel.close();
-      go('scene');
-    }),button('Zurück zum Spielweg','quiet',showJournal));
+function sources(id) {
+  const notes = el(
+    'p',
+    'Die Familie, ihre Gespräche und ihr Heft sind für das Spiel erfunden. Die eigens erstellten, KI-gestützten Illustrationen zeigen nachgestellte Szenen. Zu den historischen Ereignissen findest du hier datierte Belege. Die Einordnung blickt aus heutiger Sicht zurück.',
+    'panel-intro'
+  );
+  const entries = id ? archiv.filter((x) => x.id === id) : archiv;
+  const content = entries.map((x) => sourceDetail(x, Boolean(id)));
+  if (id) content.push(button('Gesamtes Quellenarchiv', 'secondary', () => sources()));
+  openPanel('Quellenarchiv', notes, ...content);
 }
-
-function toolbar(chapter) {
-  const bar = element('div','','toolbar');
-  const progress = element('div','','progress');
-  progress.setAttribute('aria-label','Kapitel ' + chapter + ' von ' + chapterCount());
-  for (let i=1; i<=chapterCount(); i++) progress.append(element('span','',i<=chapter?'on':''));
-  bar.append(progress,button('Dein Spielweg','quiet',showJournal));
-  return bar;
+function noteList() {
+  const list = el('ol', undefined, 'journal-list');
+  for (let i = 0; i < state.routes.length; i++) {
+    const site = story.days[i][state.routes[i]];
+    const entry = el('li');
+    entry.append(lead(chapterDates[i] + ' · ' + site.place));
+    const observations = site.points.filter((x) => state.notes.includes(x.id));
+    for (const obs of observations) entry.append(el('p', obs.basis));
+    if (!observations.length) entry.append(el('p', 'Für diesen Abend ist das Blatt noch leer.'));
+    const reply = state.replies[i];
+    if (reply !== undefined)
+      entry.append(el('p', 'Deine Rückfrage · „' + exchanges[i][state.routes[i]][reply][0] + '“', 'hand'));
+    list.append(entry);
+  }
+  return list;
 }
-
-function recall(scene) {
-  const before = view === 'result' ? history.slice(0,-1) : history;
-  for (const item of before.slice().reverse()) {
-    const memory = scene.recalls[item.scene + ':' + item.pick];
-    if (memory) return memory;
+function journal() {
+  const notes = [el('p', 'Gesammelt von ' + state.name, 'hand')];
+  if (state.opening !== null) notes.push(el('p', story.opening.choices[state.opening].result));
+  if (state.routes.length) notes.push(noteList());
+  else notes.push(el('p', 'Sobald du einen Ort untersuchst, stehen deine Notizen hier.'));
+  if (storageError)
+    notes.push(el('p', 'Dein Browser kann das Heft gerade nur für diesen Besuch aufbewahren.'));
+  openPanel('Mein Heft', ...notes);
+}
+function confirmNew() {
+  openPanel(
+    'Ein neues Heft beginnen?',
+    el('p', 'Ein neuer Durchgang ersetzt den Spielstand in diesem Browser.'),
+    button('Bisheriges Heft behalten', 'secondary', () => dialog.close()),
+    button('Neues Heft beginnen', 'primary', () => {
+      dialog.close();
+      state = null;
+      persist();
+      onCover = true;
+      render(true);
+    })
+  );
+}
+function earlierChoices() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('pytales:Der Montag am Ring'));
+    return Array.isArray(saved?.history) ? saved.history : [];
+  } catch {
+    return [];
   }
 }
-
-function barTitle(body, title, chapter) {
-  const subtitle = element('p', actTitle(chapter), 'story-act');
-  body.insertBefore(subtitle,title);
+async function earlierJournal() {
+  openPanel('Dein früheres Heft', el('p', 'Die Einträge werden geladen …'));
+  try {
+    const response = await fetch('frueheres-heft.json');
+    if (!response.ok) throw new Error('Heft');
+    const labels = await response.json();
+    const list = el('ol', undefined, 'old-notes');
+    for (const entry of earlierChoices()) {
+      if (!entry || !Object.hasOwn(labels, entry.scene) || !Number.isInteger(entry.pick)) continue;
+      const label = labels[entry.scene][entry.pick];
+      if (label) list.append(el('li', label));
+    }
+    if (dialog.open && document.querySelector('#panel-title').textContent === 'Dein früheres Heft') {
+      dialogBody.replaceChildren(
+        el('p', 'Diese Entscheidungen hast du in der früheren Spielausgabe festgehalten.'),
+        list
+      );
+    }
+  } catch {
+    if (dialog.open && document.querySelector('#panel-title').textContent === 'Dein früheres Heft')
+      dialogBody.replaceChildren(
+        el('p', 'Die Einträge konnten gerade nicht geladen werden.'),
+        button('Erneut versuchen', 'secondary', earlierJournal)
+      );
+  }
 }
-
-function render(focus = false) {
-  game.replaceChildren();
-  const layout = element('div','','layout');
-  const body = element('article');
-  let art = 0;
-  let title;
-  let chapter;
-  if (view === 'cover') {
-    art = story.coverArt;
-    layout.classList.add('hero');
-    title = heading('h1',story.title);
-    body.append(element('p',story.period,'kicker'),title,element('p',story.subtitle,'subtitle'),
-      element('p',story.intro,'copy'),element('p',story.goal,'role'),button('Spiel beginnen →','primary',()=>go('scene')));
-  } else if (view === 'ending') {
-    art = story.endArt;
-    const ending = story.endings[currentKey()];
-    title = heading('h1', ending.title);
-    body.append(element('p',story.title + ' · Epilog','kicker'),title,element('p',ending.text,'copy'));
-    for (const item of history) {
-      const echo = story.afterword?.[item.scene + ':' + item.pick];
-      if (echo) body.append(element('p',echo,'context'));
-    }
-    const log = element('details');
-    log.append(element('summary','Deinen Weg nachlesen'),journal());
-    body.append(log,button('Anderen Weg spielen →','primary',()=>{history=[]; earlierEdition=false; go('scene');}));
-  } else {
-    const key = currentKey();
-    const scene = story.scenes[key];
-    chapter = earlierEdition && scene.chapter > 11 ? scene.chapter-8 : scene.chapter;
-    game.append(toolbar(chapter));
-    art = scene.art;
-    title = heading('h1',scene.title);
-    body.append(element('p','Kapitel ' + chapter + ' / ' + chapterCount() + ' · ' + scene.place,'kicker'),title);
-    if (!earlierEdition) barTitle(body, title, chapter);
-    const memory = recall(scene);
-    if (memory) {
-      const previous = element('aside','','memory');
-      previous.append(element('small','Aus deinem Spielweg'),element('p',memory));
-      body.append(previous);
-    }
-    body.append(element('p',(earlierEdition && scene.previousText) || scene.text,'copy'));
-    if (view === 'scene') {
-      scene.choices.forEach((choice,pick)=>{
-        if (!available(choice,history)) return;
-        const option = button(choice.label,'choice',()=>{
-          history.push({scene:key,pick});
-          go(choice.immediateEnd ? 'ending' : choice.immediate ? 'scene' : 'result');
-        });
-        if (choice.requires) option.title = 'Durch deine frühere Entscheidung verfügbar';
-        const arrow = element('span','→','arrow');
-        arrow.setAttribute('aria-hidden','true');
-        option.append(arrow);
-        body.append(option);
+function soundPlace() {
+  if (onCover || state?.stage === 'map') return 'stadt';
+  if (['listening', 'report'].includes(state.stage)) return 'still';
+  if (state.stage === 'location') {
+    if (state.routes[state.day] === 'city') return 'stadt';
+    if (state.day === 1) return 'betrieb';
+  }
+  return 'kueche';
+}
+function updateSound() {
+  const node = document.querySelector('#sound');
+  node.hidden = !window.stadtklaenge?.available();
+  node.replaceChildren(icon(soundOn ? 'sound' : 'mute'), el('span', soundOn ? 'Ton an' : 'Ton aus'));
+  node.setAttribute('aria-pressed', String(soundOn));
+  node.title = soundOn ? 'Geräuschkulisse ausschalten' : 'Geräuschkulisse einschalten';
+  node.setAttribute('aria-label', (soundOn ? 'Ton an' : 'Ton aus') + ' · ' + node.title);
+  window.stadtklaenge?.set(soundOn, soundPlace());
+}
+function cover() {
+  const wrap = el('div', undefined, 'cover');
+  const hero = el('section', undefined, 'cover-hero');
+  const intro = el('div', undefined, 'cover-copy');
+  const kicker = lead('Spielbare Reportage');
+  kicker.classList.add('ruled');
+  const title = el('h1', 'Der Montag ');
+  title.append(el('em', 'am Ring'));
+  const dek = el(
+    'p',
+    'Leipzig, 1989. Deine Großmutter stellt eine Frage, die dich vom Küchentisch bis auf den Ring begleitet.',
+    'dek'
+  );
+  const quote = el('blockquote', '„Woher weißt du, dass das stimmt?“', 'cover-quote');
+  const start = button(
+    state ? 'Spiel fortsetzen' : 'Spiel beginnen',
+    'primary start',
+    () => {
+      if (state) {
+        onCover = false;
+        render(true);
+        return;
+      }
+      const form = el('form', undefined, 'name-form');
+      const input = el('input');
+      input.id = 'player-name';
+      input.name = 'name';
+      input.value = 'Anja';
+      input.maxLength = 36;
+      input.autocomplete = 'off';
+      input.required = true;
+      const label = el('label', 'Wie heißt du in dieser Geschichte?');
+      label.htmlFor = input.id;
+      const submit = el('button', 'An den Küchentisch', 'primary');
+      submit.type = 'submit';
+      submit.append(icon('arrow'));
+      form.append(
+        el(
+          'p',
+          'Du bist siebzehn und lernst in einer Leipziger Druckerei. Unter deinem ersten eigenen Bericht wird dein Name stehen.'
+        ),
+        label,
+        input,
+        submit
+      );
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const name = input.value.trim();
+        if (!name) {
+          input.setCustomValidity('Trage einen Namen ein.');
+          input.reportValidity();
+          return;
+        }
+        state = freshState(name);
+        dialog.close();
+        go('opening');
       });
-    } else {
-      const chosen = scene.choices[history.at(-1).pick];
-      const result = element('div','','result');
-      const motif = element('span','','outcome-object');
-      motif.setAttribute('aria-hidden','true');
-      result.append(motif,element('strong',chosen.label),element('p',chosen.result));
-      const isEnd = Boolean(story.endings[destination(chosen,history)]);
-      body.append(result,button(isEnd?'Zum Epilog →':'Weiter →','primary',()=>go(isEnd?'ending':'scene')));
-    }
-    const note = element('details');
-    note.append(element('summary','Historischer Hintergrund'),element('p',scene.note));
-    body.append(note);
-  }
-  layout.dataset.stage = view;
-  if (chapter && chapter !== previousChapter) layout.classList.add('chapter-arrival');
-  previousChapter = chapter;
-  layout.append(plate(art, view === 'scene'),body);
-  game.append(layout);
-  if (focus) {
-    window.scrollTo(0,0);
-    const target = view === 'result' ? body.querySelector('.result') : title;
-    target.tabIndex = -1;
-    target.focus({preventScroll:true});
-    if (view === 'result') target.scrollIntoView({block:'nearest'});
-  }
+      input.addEventListener('input', () => input.setCustomValidity(''));
+      openPanel('Dein Name im Heft', form);
+      input.select();
+      input.focus();
+    },
+    'arrow'
+  );
+  const actions = el('div', undefined, 'cover-actions');
+  actions.append(start);
+  if (state) actions.append(button('Neu beginnen', 'text-btn', confirmNew));
+  else actions.append(pill('Klasse 10', 'book'));
+  intro.append(kicker, title, dek, quote, actions);
+  if (earlierChoices().length)
+    intro.append(button('Mein Heft aus der früheren Fassung', 'text-btn', earlierJournal));
+  const scene = el('figure', undefined, 'cover-art');
+  scene.append(picture('titel'));
+  const cap = el('figcaption', undefined, 'location-label');
+  cap.append(icon('pin'), 'Leipzig, 1989');
+  scene.append(cap);
+  hero.append(intro, scene);
+  const chapters = el('section', undefined, 'chapters');
+  const sectionHead = el('div', undefined, 'section-head');
+  sectionHead.append(el('h2', 'Drei Abende in Leipzig'), el('span', 'Mai — Oktober 1989', 'date-meta'));
+  const cards = el('div', undefined, 'chapter-grid');
+  story.days.forEach((day, i) => {
+    const card = button('', 'chapter-card', () => {
+      const text = [
+        'In der Schule werden Stimmen ausgezählt. Bei Lotte am Küchentisch warten die Nachbarn auf Nachrichten. Wo setzt du dich dazu?',
+        'Jutta verabredet sich mit dir an der Nikolaikirche. Ruth erwartet in der Druckerei eine Setzerin aus der Spätschicht. Wessen Worte schreibst du auf?',
+        'Vor dem Montag weiß in eurer Küche niemand, wie der Abend ausgeht. Jutta will am Ring auf dich warten. Lotte hält zu Hause einen Stuhl frei.'
+      ];
+      openPanel(chapterTitles[i], lead(day.date), picture(chapterArt[i], 'preview-image'), el('p', text[i]));
+    });
+    const pic = picture(chapterArt[i]);
+    pic.alt = '';
+    const info = el('span', undefined, 'chapter-info');
+    info.append(el('span', chapterDates[i] + ' 1989', 'eyebrow'), el('strong', chapterTitles[i]));
+    card.append(pic, info, icon('arrow'));
+    cards.append(card);
+  });
+  chapters.append(sectionHead, cards);
+  wrap.append(hero, chapters);
+  game.append(wrap);
 }
 
-document.querySelector('#sources').addEventListener('click',showSources);
-panel.querySelector('.close').addEventListener('click',()=>panel.close());
-restore();
-render();
+const exchanges = [
+  {
+    city: [
+      [
+        'Hast du den Zettel noch?',
+        'Jutta öffnet ihre Geldbörse. Zwischen zwei Fahrscheinen steckt das gefaltete Blatt vom Wahlabend.'
+      ],
+      [
+        'Was ist aus Frau Engel geworden?',
+        'Jutta erzählt, dass Frau Engel inzwischen ihren eigenen Bleistift bei sich trägt. „Meine Hand kann immer noch schreiben“, hat sie gesagt.'
+      ]
+    ],
+    home: [
+      [
+        'Wem zeigst du unser Blatt?',
+        'Ruth hat das Blatt Frau Engel vor dem Weitergeben noch einmal vorgelesen. Bei der Sitzordnung hat Frau Engel sie verbessert.'
+      ],
+      [
+        'Warum hebst du die leere Spalte auf?',
+        'Ruth hat die zweite Spalte mit Absicht frei gelassen. Dort will sie eintragen, welche Stimmen aus anderen Wahllokalen noch fehlen.'
+      ]
+    ]
+  },
+  {
+    city: [
+      [
+        'Wo wollen wir aufeinander warten?',
+        'Jutta hat auf den Zettel geschrieben: „Am Rand des Karl-Marx-Platzes. Da finden wir uns auch wieder, wenn eine von uns stehen bleibt.“'
+      ],
+      [
+        'Was soll ich Oma sagen, wenn du spät kommst?',
+        'Jutta lässt bei Lotte einen Zettel. „Ich melde mich selbst. Bitte erzähl niemandem, du wüsstest, wo ich gerade bin.“'
+      ]
+    ],
+    home: [
+      [
+        'Darf der Name der Setzerin ins Heft?',
+        'Ruth hat Ines gefragt. In euer Heft darf ihr Vorname. Bevor etwas in Druck geht, möchte sie den Wortlaut lesen.'
+      ],
+      [
+        'Was soll ich tun, wenn sich zwei Berichte widersprechen?',
+        'Ruth hat für dich die Rückseite eines Abzugs aufgehoben. „Dann haben wir für jede Stimme eine Seite.“'
+      ]
+    ]
+  }
+];
+function frame() {
+  const strip = el('div', undefined, 'progress-strip');
+  const gameTitle = el('span', story.title, 'running-title');
+  const dates = el('ol', undefined, 'timeline');
+  dates.setAttribute('aria-label', 'Fortschritt');
+  const now = ['listening', 'report'].includes(state.stage) ? 3 : state.day;
+  for (const [i, date] of [...chapterDates, 'Bericht'].entries()) {
+    const li = el('li', date, i === now ? 'now' : i < now ? 'past' : '');
+    if (i === now) li.setAttribute('aria-current', 'step');
+    dates.append(li);
+  }
+  strip.append(gameTitle, dates);
+  game.append(strip);
+}
+function sceneLayout(art, place, shownDate, title) {
+  const layout = el('article', undefined, 'scene-layout');
+  const visual = el('figure', undefined, 'scene-picture');
+  visual.append(picture(art));
+  const cap = el('figcaption', undefined, 'location-label');
+  cap.append(icon('pin'), place);
+  visual.append(cap);
+  const copy = el('section', undefined, 'scene-copy');
+  copy.append(lead(shownDate), el('h1', title));
+  layout.append(visual, copy);
+  game.append(layout);
+  return copy;
+}
+function opening() {
+  const o = story.opening;
+  const copy = sceneLayout('kueche-mai', o.place, o.date, o.title);
+  if (state.stage === 'opening') {
+    copy.append(el('p', o.text), el('p', o.rumor));
+    const choices = el('fieldset', undefined, 'action-group');
+    choices.append(el('legend', state.name + ', was sagst du zu Jutta?'));
+    o.choices.forEach((choice, i) =>
+      choices.append(
+        button(
+          choice.label,
+          'choice-row',
+          () => {
+            state.opening = i;
+            go('consequence');
+          },
+          'arrow'
+        )
+      )
+    );
+    copy.append(choices);
+  } else {
+    const choice = o.choices[state.opening];
+    copy.append(
+      el('blockquote', choice.label, 'inline-quote'),
+      el('p', choice.result),
+      button('Deinen Abend wählen', 'primary', () => go('map'), 'arrow')
+    );
+  }
+}
+function mapScreen() {
+  const day = currentDay();
+  const part = el('section', undefined, 'map-section');
+  part.append(lead(day.date), el('h1', day.title), el('p', day.intro, 'map-intro'));
+  if (state.day > 0) {
+    const prev = state.day - 1;
+    const answer = state.replies[prev];
+    if (answer !== undefined) {
+      const reply = el('aside', undefined, 'reply-slip');
+      reply.append(icon('letter'), el('p', exchanges[prev][state.routes[prev]][answer][1]));
+      part.append(reply);
+    }
+  }
+  const slot = el('div');
+  part.append(slot);
+  game.append(part);
+  cityMap.render(slot, state.day, (route) => {
+    state.routes[state.day] = route;
+    state.detail = null;
+    go('location');
+  });
+}
+function locationScreen() {
+  const day = currentDay(),
+    site = currentSite();
+  const copy = sceneLayout(site.art, site.place, day.date, site.title);
+  copy.append(el('p', site.text));
+  if (state.day)
+    copy.append(
+      el('p', story.recalls[state.day][state.routes[state.day - 1]][state.routes[state.day]], 'relationship')
+    );
+  const moves = el('fieldset', undefined, 'action-group');
+  moves.append(el('legend', 'Was untersuchst du?'));
+  const detail = el('section', undefined, 'observation');
+  detail.tabIndex = -1;
+  const next = button(
+    state.day === 2 ? 'Den Abend abschließen' : 'Zu den Nachrichten',
+    'primary',
+    () => {
+      state.detail = null;
+      state.letter = 0;
+      go(state.day === 2 ? 'listening' : 'letters');
+    },
+    'arrow'
+  );
+  function update() {
+    const active = site.points.find((x) => x.id === state.detail);
+    detail.hidden = !active;
+    if (active) detail.replaceChildren(lead('In deinem Heft'), el('h2', active.label), el('p', active.text));
+    for (const [index, control] of [...moves.querySelectorAll('button')].entries()) {
+      const p = site.points[index],
+        collected = state.notes.includes(p.id);
+      control.replaceChildren(document.createTextNode(p.label), icon(collected ? 'check' : 'arrow'));
+      control.setAttribute('aria-label', p.label + (collected ? ' · im Heft' : ''));
+      control.setAttribute('aria-pressed', String(active === p));
+    }
+    next.disabled = !site.points.some((p) => state.notes.includes(p.id));
+  }
+  for (const p of site.points)
+    moves.append(
+      button(p.label, 'choice-row', () => {
+        if (!state.notes.includes(p.id)) state.notes.push(p.id);
+        state.detail = p.id;
+        persist();
+        update();
+        detail.focus();
+      })
+    );
+  const actions = el('div', undefined, 'scene-actions');
+  actions.append(
+    next,
+    button('Beleg zum Abend', 'text-btn', () => sources(day.source))
+  );
+  copy.append(moves, detail, actions);
+  update();
+}
+function lettersScreen() {
+  const bundle = story.letters[state.day];
+  const route = state.routes[state.day];
+  const letters = bundle[route];
+  const letter = letters[state.letter];
+  const wrap = el('article', undefined, 'letter-layout');
+  const side = el('div', undefined, 'letters-side');
+  side.append(icon('letter'), lead('Zwischen den Abenden'), el('h1', bundle.title));
+  const sheet = el('div', undefined, 'letter-sheet');
+  sheet.append(lead(letter.date), el('p', textForName(letter.text), 'letter-text'));
+  if (state.day === 0 && state.letter === 1)
+    sheet.append(el('p', story.opening.choices[state.opening].echo, 'relationship'));
+  if (state.letter + 1 < letters.length)
+    sheet.append(
+      button(
+        'Nächste Nachricht öffnen',
+        'primary',
+        () => {
+          state.letter++;
+          persist();
+          render(true);
+        },
+        'arrow'
+      )
+    );
+  else {
+    const group = el('fieldset', undefined, 'action-group');
+    group.append(el('legend', 'Welche Rückfrage schickst du mit?'));
+    exchanges[state.day][route].forEach(([q], i) =>
+      group.append(
+        button(
+          q,
+          'choice-row',
+          () => {
+            state.replies[state.day] = i;
+            state.day++;
+            state.letter = 0;
+            go('map');
+          },
+          'arrow'
+        )
+      )
+    );
+    sheet.append(group);
+  }
+  wrap.append(side, sheet);
+  game.append(wrap);
+}
+function evidence() {
+  const picked = allPoints.filter((p) => state.notes.includes(p.id));
+  // The same event can be witnessed or relayed. Only the player's visited details supply its basis.
+  for (const [i, day] of story.days.entries()) {
+    const event = day.city.points[0];
+    if (!picked.some((p) => p.claim === event.claim))
+      picked.push({
+        id: 'missing-' + i,
+        kind: 'open',
+        claim: event.claim,
+        basis:
+          'Dein Heft enthält für diese Aussage vom ' +
+          chapterDates[i] +
+          ' weder eine eigene Beobachtung noch den Bericht einer anwesenden Person.'
+      });
+  }
+  picked.push({
+    id: 'hof',
+    kind: 'heard',
+    claim: 'Der Junge vom Hof meinte mit seinem Ruf das Ende des Fußballspiels.',
+    basis: 'Am Wahlsonntag hast du vom Jungen selbst gehört, welches Ereignis er gemeint hatte.'
+  });
+  if (!picked.some((p) => p.kind === 'open'))
+    picked.push({
+      id: 'ganze-stadt',
+      kind: 'open',
+      claim: 'Wie viele Menschen waren am Abend des 9. Oktober auf dem ganzen Ring?',
+      basis:
+        'Deine Aufzeichnungen reichen nur bis zu einzelnen Orten. Sie enthalten keine Zählung des ganzen Zuges.'
+    });
+  return picked;
+}
+function render(moveFocus) {
+  game.replaceChildren();
+  document.body.classList.toggle('is-cover', onCover);
+  document.querySelector('#journal').hidden = !state;
+  updateSound();
+  if (onCover) cover();
+  else {
+    frame();
+    if (state.stage === 'opening' || state.stage === 'consequence') opening();
+    else if (state.stage === 'map') mapScreen();
+    else if (state.stage === 'location') locationScreen();
+    else if (state.stage === 'letters') lettersScreen();
+    else {
+      const slot = el('div', undefined, 'workshop-host');
+      game.append(slot);
+      if (state.stage === 'listening') hearWorkshop.render(slot, state, persist, () => go('report'));
+      else reportWorkshop.render(slot, state, evidence(), persist, confirmNew);
+    }
+  }
+  if (moveFocus) {
+    const h = game.querySelector('h1,h2') || game;
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+}
+const archiveButton = document.querySelector('#sources');
+archiveButton.prepend(icon('archive'));
+archiveButton.addEventListener('click', () => sources());
+const journalButton = document.querySelector('#journal');
+journalButton.prepend(icon('book'));
+journalButton.addEventListener('click', journal);
+document.querySelector('#sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  updateSound();
+});
+document.querySelector('#home').addEventListener('click', () => {
+  onCover = true;
+  render(true);
+});
+document.querySelector('#dismiss').addEventListener('click', () => dialog.close());
+render(false);

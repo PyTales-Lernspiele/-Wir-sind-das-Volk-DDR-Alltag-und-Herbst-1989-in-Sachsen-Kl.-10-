@@ -1,0 +1,269 @@
+.stadt-layout {
+  --stadt-ink: #173b3d;
+  --stadt-paper: #f7f3e8;
+  --stadt-red: #a53d2b;
+  --stadt-border: #b6b5a2;
+  color: var(--stadt-ink);
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(14rem, 1fr);
+  border: 1px solid var(--stadt-border);
+  background: var(--stadt-paper);
+}
+.stadt-layout [hidden] {
+  display: none !important;
+}
+.stadt-chart {
+  min-width: 0;
+  align-self: stretch;
+  background: #e5dfc9;
+  display: flex;
+  flex-direction: column;
+}
+.stadt-surface {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 1.6;
+  width: 100%;
+  margin: auto;
+  background: #c4c6a9;
+}
+.stadt-bild {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.stadt-layout[data-light='1'] .stadt-bild {
+  filter: sepia(0.14) saturate(0.95) brightness(0.97);
+}
+.stadt-layout[data-light='2'] .stadt-bild {
+  filter: saturate(0.62) brightness(0.77);
+}
+.stadt-layout[data-light='2'] .stadt-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(120deg, #edb06512, #16344849);
+}
+.stadt-legende {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 0.55rem 0.85rem;
+  border-top: 1px solid var(--stadt-border);
+  background: #e8e4d1;
+  font:
+    600 0.81rem/1.35 Barlow,
+    system-ui,
+    sans-serif;
+}
+.stadt-licht {
+  font-weight: 400;
+}
+.stadt-spur,
+.stadt-position {
+  position: absolute;
+  border-radius: 100%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.stadt-weg {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+.stadt-spur {
+  width: 4px;
+  height: 4px;
+  background: var(--stadt-red);
+  box-shadow: 0 0 0 1px #fff3cd;
+}
+.stadt-position {
+  z-index: 3;
+  width: 12px;
+  height: 12px;
+  background: #fac877;
+  border: 2px solid #562d21;
+  box-shadow: 0 0 0 3px #fff8df;
+}
+.stadt-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  font:
+    700 0.88rem/1.2 Barlow,
+    system-ui,
+    sans-serif;
+  color: #fffaf0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.stadt-nadel {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 20px;
+  background: var(--stadt-ink);
+  border: 3px solid #fcf4d8;
+  box-shadow: 0 1px 5px #142b30a8;
+  border-radius: 50%;
+}
+.stadt-schild {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + 14px);
+  transform: translateX(-50%);
+  background: var(--stadt-ink);
+  color: #fff9e8;
+  white-space: nowrap;
+  padding: 0.32em 0.6em 0.38em;
+  border: 1px solid #f8eed3;
+  border-radius: 2px;
+  box-shadow: 1px 2px 3px #173b3d38;
+}
+.stadt-pin[data-stop='home'] .stadt-schild {
+  top: calc(50% + 14px);
+  bottom: auto;
+}
+.stadt-pin[data-stop='markt'] .stadt-schild {
+  top: calc(50% + 10px);
+  bottom: auto;
+  border: 0;
+  color: #263e36;
+  padding: 0.18em 0.45em;
+  font:
+    italic 600 0.9rem/1.3 Georgia,
+    serif;
+  background: #f7ecd9ec;
+  box-shadow: none;
+}
+.stadt-pin[data-stop='markt'] .stadt-nadel {
+  width: 15px;
+  height: 15px;
+}
+.stadt-pin[aria-pressed='true'] .stadt-nadel {
+  width: 26px;
+  height: 26px;
+  background: var(--stadt-red);
+}
+.stadt-pin[aria-pressed='true']:not([data-stop='markt']) .stadt-schild,
+.stadt-pin:hover:not([data-stop='markt']) .stadt-schild {
+  background: var(--stadt-red);
+}
+.stadt-pin:focus-visible {
+  outline: 3px solid #fce2a8;
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px #173b3d;
+}
+.stadt-pin:focus-visible .stadt-schild {
+  outline: 2px solid #173b3d;
+  outline-offset: 1px;
+}
+.stadt-karte {
+  padding: clamp(1.05rem, 2.4vw, 2.2rem);
+  border-left: 1px solid var(--stadt-border);
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.stadt-rubrik {
+  font:
+    700 0.75rem/1.3 Barlow,
+    system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #754336;
+}
+.stadt-ort {
+  font:
+    400 clamp(1.8rem, 3vw, 2.7rem) / 1.07 'DM Serif Text',
+    Georgia,
+    serif;
+  margin: 0.4rem 0 0.6rem;
+  letter-spacing: -0.03em;
+}
+.stadt-teaser {
+  margin: 0.3rem 0 1rem;
+  line-height: 1.55;
+}
+.stadt-commit {
+  min-height: 44px;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  border: 1px solid var(--stadt-red);
+  border-radius: 2px;
+  font:
+    700 1rem/1.3 Barlow,
+    system-ui,
+    sans-serif;
+  background: var(--stadt-red);
+  color: #fff9e8;
+}
+.stadt-commit:hover {
+  background: #803120;
+}
+.stadt-tasten {
+  margin: 0.8rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: #4f5c53;
+}
+.stadt-status {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .stadt-layout {
+    grid-template-columns: 1fr;
+  }
+  .stadt-karte {
+    border-left: 0;
+    border-top: 1px solid var(--stadt-border);
+  }
+  .stadt-teaser {
+    margin: 0.1rem 0 0.65rem;
+  }
+  .stadt-tasten {
+    margin-top: 0.55rem;
+  }
+  .stadt-schild {
+    font-size: 0.77rem;
+  }
+}
+@media (max-width: 380px) {
+  .stadt-schild {
+    font-size: 0.7rem;
+  }
+  .stadt-legende {
+    font-size: 0.73rem;
+    padding: 0.5rem;
+  }
+}
+.stadt-layout[data-light='2'] .stadt-pin[data-stop='city'] .stadt-schild {
+  top: calc(50% + 14px);
+  bottom: auto;
+}

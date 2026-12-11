@@ -1,0 +1,347 @@
+.report-sheet {
+  --sheet-ink: var(--ink, #172f32);
+  --sheet-line: var(--line, #c8bda2);
+  --sheet-accent: var(--teal, #235650);
+  --sheet-red: var(--red, #9e332c);
+  box-sizing: border-box;
+  width: min(100%, 53rem);
+  margin: clamp(1.35rem, 3vw, 3rem) auto;
+  padding: clamp(1.15rem, 5vw, 4rem);
+  color: var(--sheet-ink);
+  background: #faf6ea;
+  border: 1px solid var(--sheet-line);
+  border-top: 5px solid var(--sheet-accent);
+  box-shadow:
+    0 3px 0 -1px #e4dcc7,
+    0 4px 0 -1px var(--sheet-line);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.08rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.report-sheet *,
+.report-sheet *::before,
+.report-sheet *::after {
+  box-sizing: border-box;
+}
+.report-sheet [hidden] {
+  display: none !important;
+}
+.report-sheet :is(h2, h3, p) {
+  color: inherit;
+  margin: 0 0 0.75rem;
+}
+.report-sheet > h2 {
+  max-width: 22ch;
+  font:
+    normal clamp(2.1rem, 5vw, 4rem) / 1.01 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  margin-bottom: 1rem;
+}
+.report-sheet h3 {
+  font:
+    bold 1.15rem/1.35 Georgia,
+    serif;
+}
+.report-sheet .eyebrow,
+.report-sheet .report-category {
+  color: var(--sheet-accent);
+  font:
+    700 0.76rem/1.45 system-ui,
+    sans-serif;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+}
+.report-sheet .eyebrow {
+  margin-bottom: 0.85rem;
+}
+.report-sheet .report-lead {
+  max-width: 62ch;
+  font-size: clamp(1.1rem, 2vw, 1.3rem);
+}
+.report-sheet :is(button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--sheet-red);
+  outline-offset: 3px;
+}
+.report-sheet h2:focus {
+  outline: none;
+}
+.report-form {
+  margin: 1.6rem 0 0;
+  padding-top: 1.45rem;
+  border-top: 1px solid var(--sheet-line);
+}
+.report-form > p {
+  max-width: 62ch;
+}
+.report-sheet .report-field {
+  display: block;
+  width: 100%;
+  margin: 0.15rem 0 1rem;
+  color: var(--sheet-ink);
+  font:
+    700 0.92rem/1.5 system-ui,
+    sans-serif;
+}
+.report-sheet :is(input[type='text'], select, textarea) {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  min-height: 2.85rem;
+  margin: 0.35rem 0 0;
+  border: 1px solid #8b8b79;
+  border-radius: 2px;
+  padding: 0.58rem 0.75rem;
+  background: #fffdf7;
+  color: var(--sheet-ink);
+  font:
+    1.04rem/1.45 Georgia,
+    serif;
+}
+.report-sheet textarea {
+  resize: vertical;
+}
+.report-sheet select {
+  max-width: 24rem;
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+}
+.report-sheet ::placeholder {
+  color: #65675e;
+  opacity: 1;
+}
+.report-notes {
+  margin: 1.25rem 0;
+  border-top: 2px solid var(--sheet-ink);
+}
+.report-card {
+  border-bottom: 1px solid var(--sheet-line);
+}
+.report-card.is-selected {
+  background: #f0ecdd;
+}
+.report-sheet .report-pick,
+.report-sheet .report-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  min-height: 3rem;
+  margin: 0;
+  cursor: pointer;
+  color: var(--sheet-ink);
+}
+.report-sheet .report-pick {
+  padding: 0.85rem 0.65rem;
+  font:
+    bold 1.08rem/1.4 Georgia,
+    serif;
+}
+.report-sheet .report-choice {
+  align-items: center;
+  padding: 0.45rem 0.3rem;
+  font:
+    1rem/1.45 system-ui,
+    sans-serif;
+}
+.report-sheet :is(input[type='checkbox'], input[type='radio']) {
+  appearance: auto;
+  display: inline-block;
+  flex: 0 0 1.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: 0;
+  margin: 0.1rem 0 0;
+  accent-color: var(--sheet-accent);
+}
+.report-card-fields {
+  padding: 0.25rem clamp(0.8rem, 4.8vw, 2.65rem) 0.55rem;
+}
+.report-form > .report-card-fields {
+  margin: 0 0 1.2rem;
+  background: #f0ecdd;
+  padding-top: 1rem;
+}
+.report-sheet .signature {
+  margin: 1rem 0 1.3rem;
+  font:
+    italic 1.18rem/1.45 Georgia,
+    serif;
+  color: var(--sheet-accent);
+}
+.report-sheet :is(.primary, .secondary) {
+  width: auto;
+  min-height: 2.85rem;
+  padding: 0.65rem 1rem;
+  border-radius: 2px;
+  font:
+    650 1rem/1.4 system-ui,
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.report-sheet .primary {
+  color: #fffdf5;
+  border: 2px solid var(--sheet-accent);
+  background: var(--sheet-accent);
+}
+.report-sheet .primary:hover {
+  color: #fffdf5;
+  border-color: var(--sheet-ink);
+  background: var(--sheet-ink);
+}
+.report-sheet .secondary {
+  color: var(--sheet-ink);
+  background: transparent;
+  border: 1px solid var(--sheet-accent);
+}
+.report-sheet .secondary:hover {
+  background: #e8ecdf;
+}
+.report-sheet .form-message {
+  font:
+    600 0.95rem/1.45 system-ui,
+    sans-serif;
+  color: var(--sheet-red);
+}
+.report-sheet .form-message:empty {
+  margin: 0;
+}
+.report-sheet .report-quote {
+  margin: 0.4rem 0 1.2rem;
+  padding: 0.3rem 0 0.3rem clamp(0.8rem, 3vw, 1.65rem);
+  border-inline-start: 4px solid var(--sheet-red);
+  color: var(--sheet-ink);
+  font:
+    italic clamp(1.4rem, 3vw, 2rem) / 1.32 Georgia,
+    serif;
+}
+.report-sheet .report-receipt {
+  margin: 1.3rem 0;
+  padding: 1rem 1.2rem;
+  background: #e7ece0;
+  border-inline-start: 3px solid var(--sheet-accent);
+}
+.report-sheet .report-receipt p:last-child {
+  margin-bottom: 0;
+}
+.report-sheet fieldset {
+  min-width: 0;
+  margin: 0.3rem 0 1.2rem;
+  padding: 0.3rem 0.85rem 0.65rem;
+  border: 1px solid var(--sheet-line);
+}
+.report-sheet legend {
+  padding: 0 0.4rem;
+  font:
+    bold 1.12rem/1.4 Georgia,
+    serif;
+}
+.report-sheet details {
+  margin: 0.35rem 0 0.7rem;
+}
+.report-sheet summary {
+  display: list-item;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.25rem;
+  color: var(--sheet-accent);
+  font:
+    650 0.97rem/1.45 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.report-sheet summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.report-sheet .report-help p {
+  margin: 0 0 0.75rem;
+}
+.report-sheet .report-help .secondary {
+  margin: 0.25rem 0 0.75rem;
+}
+.report-sheet .report-submitted {
+  padding-top: 0.6rem;
+  margin-top: 1.4rem;
+  border-top: 1px solid var(--sheet-line);
+}
+.report-sheet .manuscript {
+  padding: clamp(1rem, 3vw, 2.2rem);
+  margin: 1.25rem 0;
+  background: #fffdf7;
+  border: 1px solid var(--sheet-line);
+  box-shadow: 3px 3px 0 #e7dfc9;
+}
+.report-sheet .manuscript h3 {
+  font:
+    normal clamp(1.65rem, 3vw, 2.2rem) / 1.15 Georgia,
+    serif;
+  border-bottom: 1px solid var(--sheet-line);
+  padding-bottom: 0.75rem;
+}
+.report-sheet .manuscript .report-category {
+  display: block;
+  margin: 0.9rem 0 0.25rem;
+}
+.report-sheet .manuscript .signature {
+  margin: 1.3rem 0 0;
+  text-align: right;
+}
+
+@media (max-width: 38rem) {
+  .report-sheet {
+    margin-block: 1rem;
+  }
+  .report-card-fields {
+    padding-inline: 0.65rem;
+  }
+  .report-sheet .report-pick {
+    padding-inline: 0.45rem;
+  }
+  .report-sheet .report-submitted {
+    margin-top: 1rem;
+  }
+}
+
+@media print {
+  .report-sheet {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: white;
+    box-shadow: none;
+    color: black;
+  }
+  .report-sheet button,
+  .report-sheet details {
+    display: none;
+  }
+  .report-sheet .manuscript {
+    background: white;
+    box-shadow: none;
+    border-color: #777;
+  }
+  .report-sheet .manuscript p {
+    break-inside: avoid;
+  }
+}
+
+.report-sheet .report-afterword {
+  margin-bottom: 1.3rem;
+}
+.report-sheet .report-afterword p {
+  max-width: 62ch;
+}
+.report-sheet .report-afterword a {
+  color: var(--sheet-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+.report-sheet .report-afterword a:focus-visible {
+  outline: 3px solid var(--sheet-red);
+  outline-offset: 3px;
+}
