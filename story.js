@@ -280,7 +280,7 @@ const story = {
       "chapter": 12,
       "place": "Leipzig",
       "title": "Stühle im Gemeinderaum",
-      "art": 1,
+      "art": 5,
       "text": "Im Juni kennst du im Gemeinderaum bereits Menschen, die eine Zahl nach ihrer Herkunft beurteilen. Nun wollen sie auch über Luft und Alltag sprechen, die in den üblichen Meldungen fehlen. Im Raum ist bis neun Licht. Eine Frau bringt Zahlen zur Luftverschmutzung mit; deine Schwester bringt Notizen von der Wahl.",
       "note": "Kirchliche Räume boten manchen oppositionellen Gruppen Möglichkeiten, sich zu treffen. Sie waren unterschiedlich offen und standen unter staatlichem Druck.",
       "choices": [
@@ -621,7 +621,7 @@ const story = {
       "chapter": 14,
       "place": "Leipzig",
       "title": "Ein Blatt mit vielen Händen",
-      "art": 0,
+      "art": 9,
       "text": "Im September möchte die Setzerin aus euren einzelnen Korrekturen ein Gespräch im Betrieb machen. Zum ersten Mal soll die Belegschaft selbst die Fragen setzen. Der Meister will vor dem Aushang die Tagesordnung sehen. Die Spätschicht hat bisher niemand gefragt.",
       "note": "1989 wuchs die Bereitschaft, Probleme öffentlich anzusprechen. Handlungsspielräume unterschieden sich von Betrieb zu Betrieb.",
       "choices": [
@@ -692,7 +692,7 @@ const story = {
       "chapter": 15,
       "place": "Leipzig",
       "title": "Montag, der 9. Oktober",
-      "art": 2,
+      "art": 12,
       "text": "Am 9. Oktober trifft Großmutters Frage auf einen Abend voller Angst. Was alle später über diesen Tag wissen werden, weißt du in dem Moment, in dem deine Schwester losgeht, noch nicht. Deine Schwester will losgehen. Die Großmutter möchte nicht allein beim Radio bleiben. Ihr müsst euch entscheiden, wer wen begleitet.",
       "note": "Am 9. Oktober blieb der befürchtete gewaltsame Einsatz in Leipzig aus. Der friedliche Verlauf wurde zu einem Wendepunkt. Er war vorher keineswegs sicher.",
       "choices": [
@@ -836,7 +836,7 @@ const story = {
       "chapter": 17,
       "place": "Was im November offen ist",
       "title": "Den ersten Besuch mit der Großmutter planen",
-      "art": 13,
+      "art": 3,
       "text": "Sie möchte eine Verwandte wiedersehen. Für sie ist die offene Grenze zuerst eine ganz persönliche Nachricht.",
       "note": "1989 stand der weitere Weg noch nicht fest. Die erste freie Volkskammerwahl fand im März 1990 statt, die deutsche Einheit am 3. Oktober.",
       "choices": [
