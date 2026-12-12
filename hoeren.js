@@ -1,7 +1,25 @@
 'use strict';
 
 window.hearWorkshop = (() => {
-  const transcript = 'Wir bitten Sie dringend um Besonnenheit, damit der friedliche Dialog möglich wird.';
+  const excerpts = [
+    {
+      id: 'versprechen',
+      title: 'Das Versprechen',
+      summary: 'Transkript des Versprechens',
+      file: 'audio/versprechen.mp3',
+      openKey: 'promiseTranscriptOpen',
+      transcript:
+        'Deshalb versprechen die Genannten heute allen Bürgern, ihre ganze Kraft und Autorität dafür einzusetzen, dass dieser Dialog nicht nur im Bezirk Leipzig, sondern auch mit unserer Regierung geführt wird.'
+    },
+    {
+      id: 'bitte',
+      title: 'Die Bitte',
+      summary: 'Transkript der Bitte',
+      file: 'audio/aufruf.mp3',
+      openKey: 'transcriptOpen',
+      transcript: 'Wir bitten Sie dringend um Besonnenheit, damit der friedliche Dialog möglich wird.'
+    }
+  ];
   const sourceUrl =
     'https://github.com/museum4punkt0/Leipzig-89-Revolution-reloaded/blob/bb1286ac745da65580296da85448622c9365bb1f/Game%20Application/src/localization.json#L245-L249';
   const questions = [
@@ -11,33 +29,33 @@ window.hearWorkshop = (() => {
       choices: [
         [
           'Eine Sprecherin erzählt den Nachbarn von ihrem Heimweg.',
-          'Eine Person erzählt im zweiten Text. Das „wir“ der Durchsage steht für die Unterzeichner des Aufrufs.'
+          'Ruth erzählt von ihrem Heimweg. Das „wir“ in der Durchsage steht für die sechs Unterzeichner.'
         ],
         [
           'Sechs Unterzeichner wenden sich an die Menschen, die den Stadtfunk hören.',
-          'Masur verlas den gemeinsamen Aufruf. Mit „Sie“ sprechen die sechs die Menschen in Hörweite der Lautsprecher an.'
+          'Die sechs sprechen über die Lautsprecher Menschen auf der Straße an. Dazu gehören die Demonstrierenden und die Sicherheitskräfte.'
         ],
         [
           'Die Einsatzleitung gibt ihren Einheiten einen Befehl.',
-          'Du hörst das Wort „bitten“. Der Aufruf ging über öffentliche Lautsprecher und hatte sechs namentlich bekannte Unterzeichner.'
+          'Im Schlusssatz heißt es „Wir bitten Sie“. Auch die Menschen auf dem Platz konnten die Durchsage hören. Sie richtete sich öffentlich an beide Seiten.'
         ]
       ]
     },
     {
       id: 'promise',
-      title: 'Welcher Satz lässt sich durch den Aufruf belegen?',
+      title: 'Ruth hofft, dass alle heil heimkommen. Was haben die Sechs tatsächlich versprochen?',
       choices: [
         [
-          'Die sechs bitten um Besonnenheit und hoffen auf ein Gespräch.',
-          '„Wir bitten“ und „damit … möglich wird“ bezeichnen eine Bitte und ihr Ziel. Ob alle heil nach Hause kommen, bleibt für Ruth in diesem Augenblick offen.'
+          'Sie wollen sich mit aller Kraft für ein Gespräch mit der Regierung einsetzen.',
+          'Das Wort „einzusetzen“ grenzt die Zusage ein. Die Sechs versprechen ihren Einsatz für das Gespräch. Um Besonnenheit bitten sie die Menschen auf der Straße.'
         ],
         [
-          'Die Verantwortlichen haben zugesagt, alle würden heil heimkehren.',
-          'Die Hoffnung auf ein gutes Ende stammt aus Ruths Spielnotiz. Lies den letzten Teil der Durchsage noch einmal. Das Wort „möglich“ lässt den Ausgang offen.'
+          'Sie geben ihr Wort, dass alle heil vom Ring zurückkommen.',
+          'Die sichere Heimkehr ist Ruths Hoffnung. Die Sechs sagen zu, sich für ein Gespräch einzusetzen. Wie der Abend ausgeht, bleibt offen.'
         ],
         [
-          'Die sechs berichten vom friedlichen Ausgang des Abends.',
-          'Als der Aufruf erklingt, liegt der restliche Abend noch vor den Zuhörenden. Der Satz formuliert ein Ziel für die nächsten Stunden.'
+          'Die Regierung hat schon zugesagt, mit ihnen zu sprechen.',
+          'Wer gibt hier ein Versprechen? „Die Genannten“ sind die Sechs. Ob die Regierung auf ihren Gesprächswunsch eingehen wird, steht zu diesem Zeitpunkt noch aus.'
         ]
       ]
     }
@@ -60,42 +78,55 @@ window.hearWorkshop = (() => {
       heading,
       el(
         'p',
-        'Heute kannst du nachlesen, was am 9. Oktober aus den Leipziger Lautsprechern kam. Deine Spielfigur hatte an ihrem Standort nur einen Ausschnitt des Abends vor sich.',
+        'Was hörte Ruth auf ihrem Heimweg? Vergleiche die beiden Sätze aus dem Stadtfunk mit ihrer Notiz. Du kannst sie anhören oder lesen.',
         'report-lead'
       )
     );
 
     const documentSection = el('section', undefined, 'report-card');
-    const documentTitle = el('h3', 'Der Aufruf der Sechs');
+    const documentTitle = el('h3', 'Der Aufruf der Sechs · 9. Oktober 1989');
     const context = el(
       'p',
-      'Leipzig, 9. Oktober 1989. Sechs Leipziger unterzeichneten den Aufruf. Gewandhauskapellmeister Kurt Masur verlas ihn für den Stadtfunk. Du hörst eine heutige synthetische Lesung des letzten Satzes.'
+      'Der Leipziger Stadtfunk verbreitete den Aufruf über Lautsprecher. Hier hörst du zwei Ausschnitte in einer heutigen synthetischen Lesung.'
     );
-    const player = el('audio');
-    player.controls = true;
-    player.preload = 'metadata';
-    player.src = 'audio/aufruf.mp3';
-    player.style.maxWidth = '100%';
-    player.setAttribute('aria-label', 'Heutige Lesung des Schlusssatzes');
-    const transcriptBox = el('details', undefined, 'report-help');
-    transcriptBox.open = responses.transcriptOpen === true;
-    transcriptBox.append(
-      el('summary', 'Vollständiges Transkript der Lesung'),
-      el('blockquote', '„' + transcript + '“')
-    );
-    transcriptBox.addEventListener('toggle', () => {
-      if (responses.transcriptOpen === transcriptBox.open) return;
-      responses.transcriptOpen = transcriptBox.open;
-      persist();
-    });
-    player.addEventListener('error', () => {
-      transcriptBox.open = true;
-    });
-    const source = el('a', 'Wortlaut in der Edition des Deutschen Historischen Museums · Stelle F4006');
+    documentSection.append(documentTitle, context);
+    const players = [];
+    for (const clip of excerpts) {
+      const track = el('div');
+      track.id = 'lesung-' + clip.id;
+      const player = el('audio');
+      player.controls = true;
+      player.preload = 'metadata';
+      player.setAttribute('aria-label', clip.title + ' · heutige Lesung');
+      players.push(player);
+      player.addEventListener('play', () => {
+        for (const other of players) {
+          if (other !== player) other.pause();
+        }
+      });
+      const transcript = el('details', undefined, 'report-help');
+      transcript.open = responses[clip.openKey] === true;
+      transcript.append(el('summary', clip.summary), el('blockquote', '„' + clip.transcript + '“'));
+      transcript.addEventListener('toggle', () => {
+        if (responses[clip.openKey] === transcript.open) return;
+        responses[clip.openKey] = transcript.open;
+        persist();
+      });
+      const notice = el('p', '', 'form-message');
+      notice.setAttribute('role', 'status');
+      player.addEventListener('error', () => {
+        notice.textContent = 'Der Ton ist gerade nicht verfügbar. Hier steht der vollständige Wortlaut.';
+        transcript.open = true;
+      });
+      player.src = clip.file;
+      track.append(el('strong', clip.title), player, notice, transcript);
+      documentSection.append(track);
+    }
+    const source = el('a', 'Wortlaut im Deutschen Historischen Museum · F4005 und F4006');
     source.href = sourceUrl;
     source.target = '_blank';
     source.rel = 'noopener noreferrer';
-    documentSection.append(documentTitle, context, player, transcriptBox, source);
+    documentSection.append(source);
 
     const note = el('section', undefined, 'report-card');
     note.append(
@@ -128,6 +159,7 @@ window.hearWorkshop = (() => {
         input.addEventListener('change', () => {
           responses[question.id] = index;
           feedback.textContent = reason;
+          message.textContent = '';
           persist();
         });
         field.append(label);
@@ -151,7 +183,7 @@ window.hearWorkshop = (() => {
         form.querySelector('input[name="' + missing.id + '"]').focus();
         return;
       }
-      player.pause();
+      for (const player of players) player.pause();
       finish();
     });
     page.append(form);

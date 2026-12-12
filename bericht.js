@@ -59,6 +59,53 @@ const reportWorkshop = (() => {
     return draft.text?.trim() || item.claim;
   }
 
+  function personalNote(note, wording) {
+    const personal = note.personal.trim();
+    const box = el('div', undefined, 'report-personal');
+    const message = el('p', '', 'form-message');
+    message.setAttribute('role', 'status');
+    const useNote = action('', 'secondary', () => {
+      const current = wording.value.trim();
+      const next = current && current !== note.claim ? current + ' ' + personal : personal;
+      if (next.length > wording.maxLength) {
+        const excess = next.length - wording.maxLength;
+        message.textContent =
+          'Für beides zusammen fehlen ' +
+          excess +
+          ' Zeichen. Kürze deinen Satz oder übernimm einen Teil der Randnotiz von Hand.';
+        return;
+      }
+      wording.value = next;
+      wording.dispatchEvent(new Event('input'));
+      wording.focus();
+    });
+    function update() {
+      const current = wording.value.trim();
+      message.textContent = '';
+      useNote.disabled = current.includes(personal);
+      if (useNote.disabled) useNote.textContent = 'Randnotiz übernommen';
+      else
+        useNote.textContent =
+          current && current !== note.claim ? 'Randnotiz anhängen' : 'Randnotiz übernehmen';
+    }
+    wording.addEventListener('input', update);
+    update();
+    box.append(el('strong', 'Deine Randnotiz'), el('p', personal), useNote, message);
+    return box;
+  }
+
+  function saveReport(paper) {
+    const text = Array.from(paper.children, (line) => line.textContent).join('\n\n');
+    const file = new Blob(['\uFEFF', text, '\n'], { type: 'text/plain;charset=utf-8' });
+    const download = el('a');
+    download.href = URL.createObjectURL(file);
+    download.download = 'Mein-Bericht-Leipzig-1989.txt';
+    document.body.append(download);
+    download.click();
+    download.remove();
+    setTimeout(() => URL.revokeObjectURL(download.href), 1000);
+  }
+
   function concern(kind, actual) {
     if (kind === actual) {
       return {
@@ -75,10 +122,11 @@ const reportWorkshop = (() => {
   }
 
   function sweepingTerm(note, row) {
-    if (sentence(note, row) === note.claim) return '';
+    const wording = sentence(note, row);
+    if (wording === note.claim || row.kind === 'open' || wording.endsWith('?')) return '';
     const pattern =
       /(?:^|[^\p{L}\p{N}])(alle Leipziger(?:innen)?|die ganze Stadt|in ganz Leipzig|an jedem Ort|überall|jeder wusste|niemand wusste)(?![\p{L}\p{N}])/iu;
-    return pattern.exec(sentence(note, row))?.[1] || '';
+    return pattern.exec(wording)?.[1] || '';
   }
 
   function basisComparison(note, row) {
@@ -117,30 +165,54 @@ const reportWorkshop = (() => {
     }[actual];
   }
 
-  function historicalAfterword() {
+  function historicalAfterword(evidence) {
     const card = el('details', undefined, 'report-submitted report-afterword');
     card.append(el('summary', 'Was später belegt werden konnte'));
     const findings = [
       [
+        '7. Mai',
         'mai',
         'secondaryUrl',
-        'Am 7. Mai beobachteten Oppositionelle in mehreren Leipziger Wahllokalen die Auszählung. Im Markuskirchamt trugen sie Ergebnisse zusammen. Der Vergleich mit den amtlichen Angaben machte den Wahlbetrug der SED nachweisbar.',
+        'Oppositionelle beobachteten die Auszählung in mehreren Leipziger Wahllokalen. Im Markuskirchamt trugen sie Ergebnisse zusammen. Der Vergleich mit den amtlichen Angaben machte den Wahlbetrug der SED nachweisbar.',
         'Thomas Mayer · Abschnitt „7. Mai 1989“'
       ],
       [
+        '4. September',
+        'september',
+        'url',
+        'Katrin Hattenhauer und Gesine Oltmanns zeigten das Transparent „Für ein offenes Land mit freien Menschen“. Thomas Mayer schreibt, dass Mitarbeiter des Ministeriums für Staatssicherheit das Transparent herunterrissen. Die Festnahmen folgten eine Woche später.',
+        'Thomas Mayer · Abschnitt „4. September 1989“'
+      ],
+      [
+        '9. Oktober',
         'ring',
         'secondaryUrl',
         'Rund 70.000 Menschen demonstrierten am 9. Oktober in Leipzig friedlich. Das ist eine rückblickende Schätzung. Wer am Karl-Marx-Platz stand, konnte nur sehen, wer dort vorbeikam.',
         'Thomas Mayer · Rückblick auf den 9. Oktober'
       ],
       [
+        'Zwei Wochen später',
         'zeitbild',
         'readingUrl',
         'Das Foto von Friedrich Gahlbeck zeigt die Leipziger Montagsdemonstration am 23. Oktober 1989. Als er die Menge von oben aufnahm, lag der Abend am Ring bereits zwei Wochen zurück.',
         'Bundesarchiv · Bild 183-1989-1023-022'
       ]
     ];
-    for (const [id, linkField, finding, label] of findings) {
+    for (const [day, [date, id, linkField, finding, label]] of findings.entries()) {
+      const note = evidence.find((item) => item.eventDay === day);
+      card.append(el('h3', note ? date + ' · ' + note.place : date));
+      if (note) {
+        const memory = el('p', undefined, 'report-memory');
+        memory.append(
+          el('strong', 'Im Spiel · ' + labels[note.kind]),
+          el('br'),
+          el('em', note.claim),
+          el('br'),
+          note.basis
+        );
+        card.append(memory);
+      }
+      if (id === 'zeitbild' && window.archivePhoto) card.append(archivePhoto());
       const paragraph = el('p', finding);
       const source = window.archiv?.find((item) => item.id === id);
       if (source?.[linkField]) {
@@ -165,6 +237,10 @@ const reportWorkshop = (() => {
       host.querySelector('h2')?.focus();
     }
     const selected = items.filter((item) => rows[item.id]?.included);
+    if (Array.isArray(report.order)) {
+      const position = new Map(report.order.map((id, index) => [id, index]));
+      selected.sort((a, b) => (position.get(a.id) ?? position.size) - (position.get(b.id) ?? position.size));
+    }
     const sheet = el('article', undefined, 'report-sheet');
     sheet.id = 'report-workshop';
     host.replaceChildren(sheet);
@@ -217,6 +293,53 @@ const reportWorkshop = (() => {
         )
       );
       const noteList = el('div', undefined, 'report-notes');
+      const preview = el('section', undefined, 'report-order');
+      const orderList = el('ol');
+      const status = el('p', '', 'report-moved');
+      status.setAttribute('role', 'status');
+      preview.append(el('h3', 'Reihenfolge im Bericht'), orderList, status);
+
+      function move(index, step) {
+        const target = index + step;
+        const [item] = selected.splice(index, 1);
+        selected.splice(target, 0, item);
+        saveSelection();
+        const moved = orderList.children[target];
+        const direction = step < 0 ? '.move-up' : '.move-down';
+        const focus = moved.querySelector(direction + ':enabled') || moved.querySelector('button:enabled');
+        focus.focus();
+        status.textContent = 'Satz ' + (index + 1) + ' steht jetzt an Stelle ' + (target + 1) + '.';
+      }
+
+      function updatePreview() {
+        status.textContent = '';
+        preview.hidden = selected.length < 2;
+        if (preview.hidden) return;
+        orderList.replaceChildren();
+        selected.forEach((note, index) => {
+          const entry = rows[note.id];
+          const line = el('li');
+          const words = el('div');
+          words.append(
+            el('strong', labels[entry.kind] || 'Einordnung fehlt', 'report-category'),
+            el('span', (entry.text ?? note.claim).trim() || 'Wortlaut fehlt')
+          );
+          const up = action('↑', 'move-up', () => move(index, -1));
+          const down = action('↓', 'move-down', () => move(index, 1));
+          up.setAttribute('aria-label', 'Satz ' + (index + 1) + ' nach oben');
+          down.setAttribute('aria-label', 'Satz ' + (index + 1) + ' nach unten');
+          up.disabled = index === 0;
+          down.disabled = index === selected.length - 1;
+          line.append(words, up, down);
+          orderList.append(line);
+        });
+      }
+      function saveSelection() {
+        report.order = selected.map((note) => note.id);
+        updatePreview();
+        persist();
+      }
+
       items.forEach((note, index) => {
         const entry = (rows[note.id] ||= {});
         const card = el('div', undefined, 'report-card');
@@ -233,10 +356,12 @@ const reportWorkshop = (() => {
         const edit = el('div', undefined, 'report-card-fields');
         const kind = selectKind('kind-' + index, entry.kind, (value) => {
           entry.kind = value;
+          updatePreview();
           persist();
         });
         const wording = textBox('wording-' + index, entry.text ?? note.claim, (value) => {
           entry.text = value;
+          updatePreview();
           persist();
         });
         wording.required = true;
@@ -248,12 +373,15 @@ const reportWorkshop = (() => {
         }
         pick.addEventListener('change', () => {
           entry.included = pick.checked;
+          if (pick.checked) selected.push(note);
+          else selected.splice(selected.indexOf(note), 1);
           toggle();
-          persist();
+          saveSelection();
         });
         const sourceNote = el('details', undefined, 'report-help');
         sourceNote.append(el('summary', 'Heftnotiz nachlesen'), el('p', note.basis));
         edit.append(sourceNote, field('Woher weißt du das?', kind), field('Dein Wortlaut', wording));
+        if (note.personal?.trim()) edit.append(personalNote(note, wording));
         toggle();
         card.append(line, edit);
         noteList.append(card);
@@ -262,16 +390,16 @@ const reportWorkshop = (() => {
       alert.setAttribute('role', 'alert');
       const send = el('button', 'An Lotte übergeben', 'primary');
       send.type = 'submit';
-      form.append(noteList, el('p', 'Unterschrift · ' + state.name, 'signature'), alert, send);
+      updatePreview();
+      form.append(noteList, preview, el('p', 'Unterschrift · ' + state.name, 'signature'), alert, send);
       form.addEventListener('submit', (event) => {
         event.preventDefault();
-        const taken = items.filter((item) => rows[item.id].included);
-        if (!taken.length) {
+        if (!selected.length) {
           alert.textContent = 'Wähle mindestens einen Satz für Lotte aus.';
           form.querySelector('input[type="checkbox"]').focus();
           return;
         }
-        const blank = taken.find((item) => !(rows[item.id].text ?? item.claim).trim());
+        const blank = selected.find((item) => !(rows[item.id].text ?? item.claim).trim());
         if (blank) {
           alert.textContent =
             'Auf deinem Blatt ist eine ausgewählte Zeile leer. Formuliere den Satz oder nimm ihn aus dem Bericht.';
@@ -279,10 +407,10 @@ const reportWorkshop = (() => {
           return;
         }
         const discussed =
-          taken.find((item) => sweepingTerm(item, rows[item.id])) ||
-          taken.find((item) => rows[item.id].kind !== item.kind) ||
-          taken.find((item) => sentence(item, rows[item.id]) !== item.claim) ||
-          taken[0];
+          selected.find((item) => sweepingTerm(item, rows[item.id])) ||
+          selected.find((item) => rows[item.id].kind !== item.kind) ||
+          selected.find((item) => sentence(item, rows[item.id]) !== item.claim) ||
+          selected[0];
         report.focus = discussed.id;
         report.step = 'talk';
         redraw();
@@ -298,7 +426,9 @@ const reportWorkshop = (() => {
       heading(
         'Dienstag, 10. Oktober · Am Küchentisch',
         'Lotte liest laut',
-        'Der Schöpflöffel vom Wahlsonntag hängt wieder an seinem Haken. Lotte legt den Finger an den Rand deines Blatts. Erst liest sie die Einordnung, dann deinen Satz.'
+        state.opening === 0
+          ? 'Lotte legt den Finger auf dein Blatt. „Weißt du noch, wie Jutta im Mai den Mantel wieder ausgezogen hat? Ein einziger Ruf vom Hof, und Frau Engel musste allein los.“ Lotte liest vor.'
+          : 'Lotte schiebt die Gardine beiseite. „Durch das Fenster hat Jutta damals zurückgefragt. Sonst hätten wir das mit dem Fußballspiel nie erfahren.“ Sie dreht dein Blatt zum Licht und liest vor.'
       );
       const broad = sweepingTerm(discussed, row);
       const reachQuestion = {
@@ -424,7 +554,7 @@ const reportWorkshop = (() => {
     }
     const amended = report.decision === 'revise';
     const needsCheck = selected.some(
-      (item) => rows[item.id].kind !== item.kind || sentence(item, rows[item.id]) !== item.claim
+      (item) => rows[item.id].kind !== item.kind || sweepingTerm(item, rows[item.id])
     );
     let ending;
     if (amended) {
@@ -453,7 +583,11 @@ const reportWorkshop = (() => {
       );
       sheet.append(first);
     }
-    sheet.append(manuscript());
+    const finished = manuscript();
+    sheet.append(
+      finished,
+      action('Bericht als Text speichern', 'secondary', () => saveReport(finished))
+    );
     const margin = el('details', undefined, 'report-submitted');
     margin.append(el('summary', 'Bericht und Heft nebeneinanderlegen'));
     for (const item of selected) {
@@ -461,7 +595,7 @@ const reportWorkshop = (() => {
       note.append(el('h3', sentence(item, rows[item.id])), basisComparison(item, rows[item.id]));
       margin.append(note);
     }
-    sheet.append(margin, historicalAfterword());
+    sheet.append(margin, historicalAfterword(evidence));
     if (restart) sheet.append(action('Einen anderen Weg erkunden', 'secondary', restart));
   }
 

@@ -4,8 +4,16 @@ const game = document.querySelector('#game');
 const dialog = document.querySelector('#panel');
 const dialogBody = document.querySelector('#panel-body');
 const saveKey = 'pytales:ring:reportage:1';
-const stages = ['opening', 'consequence', 'map', 'location', 'letters', 'listening', 'report'];
-const allPoints = story.days.flatMap((day) => [...day.city.points, ...day.home.points]);
+const stages = [
+  'opening',
+  'consequence',
+  'map',
+  'location',
+  'conversation',
+  'letters',
+  'listening',
+  'report'
+];
 const chapterDates = ['7. Mai', '4. September', '9. Oktober'];
 const chapterTitles = ['Die Kommunalwahl', 'Auf dem Kirchhof', 'Der Montag am Ring'];
 const chapterArt = ['wahllokal', 'kirchhof', 'ring'];
@@ -14,9 +22,10 @@ const artAlt = {
     'Eine rot-weiße Straßenbahn in der Leipziger Innenstadt, dahinter Kirchturm und tief stehende Sonne.',
   'kueche-mai': 'Zwei Generationen mit Heft und Radio an einem Küchentisch im hellen Fensterlicht.',
   'kueche-oktober': 'Derselbe Küchentisch, über dem Heft und dem Radio brennt die Lampe.',
-  wahllokal: 'Menschen stehen bei der Auszählung in einem Schulzimmer um einen Tisch.',
-  kirchhof: 'Menschen drängen sich auf dem Platz vor der Nikolaikirche.',
-  druckerei: 'Abzüge und Papierstreifen an einem Tisch in der Druckerei.',
+  wahllokal:
+    'Zwei Beobachtende blicken auf die Wahlurne, die Stimmzettel und drei Wahlhelfende im Schulzimmer.',
+  kirchhof: 'Vor der Nikolaikirche stehen zwei Frauen am Transparent. Rechts filmt ein Kameramann.',
+  druckerei: 'Zwei Kolleginnen im Pausenraum der Druckerei. Zwischen ihnen liegt ein bedrucktes Blatt.',
   ring: 'Menschen auf dem Karl-Marx-Platz vor dem Gewandhaus im Abendlicht.'
 };
 const icons = {
@@ -27,6 +36,7 @@ const icons = {
   pin: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/>',
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
   letter: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m4 7 8 6 8-6"/>',
+  zoom: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>',
   check: '<path d="m4 12 5 5L20 6"/>'
 };
 
@@ -53,7 +63,7 @@ function button(label, className, handler, glyph) {
 }
 function picture(key, className) {
   const img = el('img', undefined, className);
-  img.src = 'bilder/' + key + '.webp';
+  img.src = 'bilder/' + key + '.webp?v=2';
   img.alt = artAlt[key];
   return img;
 }
@@ -82,6 +92,8 @@ function freshState(name) {
     day: 0,
     routes: [],
     notes: [],
+    margins: {},
+    talks: [],
     letter: 0,
     replies: [],
     detail: null
@@ -100,11 +112,15 @@ function readState() {
     )
       return null;
     if (!Array.isArray(s.routes) || !Array.isArray(s.notes) || !Array.isArray(s.replies)) return null;
-    if (s.routes.some((x) => !['city', 'home'].includes(x))) return null;
+    if (s.routes.length > 3 || s.routes.some((x) => !['city', 'home'].includes(x))) return null;
+    if (s.routes.length < s.day || s.replies.some((x) => x !== 0 && x !== 1)) return null;
+    if (!Array.isArray(s.talks)) s.talks = [];
+    if (!s.margins || typeof s.margins !== 'object') s.margins = {};
     if (s.stage !== 'opening' && !story.opening.choices[s.opening]) return null;
     if (
-      (s.stage === 'location' && !s.routes[s.day]) ||
-      (s.stage === 'letters' && (!s.routes[s.day] || !story.letters[s.day]))
+      (['location', 'conversation'].includes(s.stage) && !s.routes[s.day]) ||
+      (s.stage === 'letters' && !story.letters[s.day]?.[s.routes[s.day]]?.[s.letter]) ||
+      (['listening', 'report'].includes(s.stage) && s.routes.length !== story.days.length)
     )
       return null;
     return s;
@@ -136,33 +152,34 @@ function openPanel(title, ...nodes) {
   dialog.scrollTop = 0;
   document.querySelector('#dismiss').focus();
 }
+function archivePhoto() {
+  const figure = el('figure', undefined, 'archive-photo');
+  const photo = el('img');
+  photo.src = 'archiv/Bundesarchiv_Bild_183-1989-1023-022.jpg';
+  photo.loading = 'lazy';
+  photo.alt =
+    'Schwarzweißaufnahme von oben. Ein Zug von Menschen folgt der Straßenkurve, rechts unter einer Laterne ist ein helles Transparent zu sehen.';
+  photo.width = 779;
+  photo.height = 532;
+  const caption = el(
+    'figcaption',
+    'Zeitgenössisches Foto · Leipzig, 23. Oktober 1989. Bundesarchiv, Bild 183-1989-1023-022 / Friedrich Gahlbeck / '
+  );
+  const licence = el('a', 'CC BY-SA 3.0 DE');
+  licence.href = 'https://creativecommons.org/licenses/by-sa/3.0/de/';
+  licence.target = '_blank';
+  licence.rel = 'noopener noreferrer';
+  caption.append(licence);
+  figure.append(photo, caption);
+  return figure;
+}
 function sourceDetail(item, expanded) {
   const card = el('details', undefined, 'source-card');
   card.open = expanded;
   const summary = el('summary');
   summary.append(lead(item.type), el('strong', item.title), el('small', item.date));
   const body = el('div', undefined, 'source-body');
-  if (item.id === 'zeitbild') {
-    const figure = el('figure', undefined, 'archive-photo');
-    const photo = el('img');
-    photo.src = 'archiv/Bundesarchiv_Bild_183-1989-1023-022.jpg';
-    photo.loading = 'lazy';
-    photo.alt =
-      'Schwarzweißaufnahme von oben. Ein Zug von Menschen folgt der Straßenkurve, rechts unter einer Laterne ist ein helles Transparent zu sehen.';
-    photo.width = 779;
-    photo.height = 532;
-    const caption = el(
-      'figcaption',
-      'Leipzig, 23. Oktober 1989. Bundesarchiv, Bild 183-1989-1023-022 / Friedrich Gahlbeck / '
-    );
-    const licence = el('a', 'CC BY-SA 3.0 DE');
-    licence.href = 'https://creativecommons.org/licenses/by-sa/3.0/de/';
-    licence.target = '_blank';
-    licence.rel = 'noopener noreferrer';
-    caption.append(licence);
-    figure.append(photo, caption);
-    body.append(figure);
-  }
+  if (item.id === 'zeitbild') body.append(archivePhoto());
   body.append(el('p', item.provenance), el('p', item.locator), el('p', item.note));
   for (const [label, url] of [
     [item.readingLabel || 'Lesefassung öffnen', item.readingUrl],
@@ -190,18 +207,48 @@ function sources(id) {
   if (id) content.push(button('Gesamtes Quellenarchiv', 'secondary', () => sources()));
   openPanel('Quellenarchiv', notes, ...content);
 }
+function conversationChoice(day) {
+  const encounter = story.conversations[day][state.routes[day]];
+  return encounter?.choices[state.talks[day]];
+}
+
+function entriesForDay(day) {
+  const site = story.days[day][state.routes[day]];
+  const notes = site.points.filter((point) => state.notes.includes(point.id));
+  const last = conversationChoice(day);
+  if (last) notes.push(last);
+  return notes;
+}
+
 function noteList() {
   const list = el('ol', undefined, 'journal-list');
   for (let i = 0; i < state.routes.length; i++) {
     const site = story.days[i][state.routes[i]];
     const entry = el('li');
     entry.append(lead(chapterDates[i] + ' · ' + site.place));
-    const observations = site.points.filter((x) => state.notes.includes(x.id));
-    for (const obs of observations) entry.append(el('p', obs.basis));
+    const observations = entriesForDay(i);
+    for (const obs of observations) {
+      const fold = el('details', undefined, 'journal-fold');
+      fold.append(el('summary', obs.label), el('p', obs.text));
+      entry.append(fold);
+      if (state.margins[obs.id]?.trim()) entry.append(el('p', state.margins[obs.id], 'margin-quote'));
+    }
     if (!observations.length) entry.append(el('p', 'Für diesen Abend ist das Blatt noch leer.'));
-    const reply = state.replies[i];
-    if (reply !== undefined)
-      entry.append(el('p', 'Deine Rückfrage · „' + exchanges[i][state.routes[i]][reply][0] + '“', 'hand'));
+    const route = state.routes[i];
+    const letters = story.letters[i]?.[route];
+    const visible = i < state.day ? letters?.length : state.stage === 'letters' ? state.letter + 1 : 0;
+    if (visible) {
+      const mail = el('details', undefined, 'journal-fold');
+      mail.append(el('summary', 'Nachrichten von ' + site.contact));
+      const echo = conversationChoice(i)?.echo;
+      if (echo) mail.append(el('p', echo));
+      for (const letter of letters.slice(0, visible)) {
+        mail.append(lead(letter.date), el('p', textForName(letter.text)));
+      }
+      const reply = exchanges[i][route][state.replies[i]];
+      if (reply) mail.append(el('p', 'Deine Rückfrage · „' + reply[0] + '“', 'hand'), el('p', reply[1]));
+      entry.append(mail);
+    }
     list.append(entry);
   }
   return list;
@@ -266,7 +313,7 @@ async function earlierJournal() {
 function soundPlace() {
   if (onCover || state?.stage === 'map') return 'stadt';
   if (['listening', 'report'].includes(state.stage)) return 'still';
-  if (state.stage === 'location') {
+  if (['location', 'conversation'].includes(state.stage)) {
     if (state.routes[state.day] === 'city') return 'stadt';
     if (state.day === 1) return 'betrieb';
   }
@@ -397,8 +444,8 @@ const exchanges = [
     ],
     home: [
       [
-        'Wem zeigst du unser Blatt?',
-        'Ruth hat das Blatt Frau Engel vor dem Weitergeben noch einmal vorgelesen. Bei der Sitzordnung hat Frau Engel sie verbessert.'
+        'Was ist aus der Zeile für Frau Engel geworden?',
+        'Ruth hat Frau Engel im Hausflur getroffen. „Erste Bank“, hat sie noch einmal gesagt. „Aber schreib mir bloß nicht hin, ich hätte da gesessen. Mir war zu mulmig zum Sitzen.“'
       ],
       [
         'Warum hebst du die leere Spalte auf?',
@@ -419,8 +466,8 @@ const exchanges = [
     ],
     home: [
       [
-        'Darf der Name der Setzerin ins Heft?',
-        'Ruth hat Ines gefragt. In euer Heft darf ihr Vorname. Bevor etwas in Druck geht, möchte sie den Wortlaut lesen.'
+        'Was hat Ines auf dem Probeabzug geändert?',
+        '„Sie hat drei Pünktchen hinter ›offenes Land‹ gesetzt“, sagt Ruth. „An die Wörter dahinter erinnert sie sich nicht mehr.“'
       ],
       [
         'Was soll ich tun, wenn sich zwei Berichte widersprechen?',
@@ -446,19 +493,38 @@ function frame() {
 function sceneLayout(art, place, shownDate, title) {
   const layout = el('article', undefined, 'scene-layout');
   const visual = el('figure', undefined, 'scene-picture');
-  visual.append(picture(art));
+  const illustration = el('div', undefined, 'scene-illustration');
+  illustration.append(picture(art));
+  visual.append(illustration);
   const cap = el('figcaption', undefined, 'location-label');
-  cap.append(icon('pin'), place);
+  const enlarge = button(
+    'Vergrößern',
+    'enlarge',
+    () => {
+      const viewer = el('div', undefined, 'picture-scroll');
+      viewer.setAttribute('role', 'region');
+      viewer.setAttribute('aria-label', 'Vergrößerte Ansicht von ' + place);
+      viewer.append(picture(art, 'full-illustration'));
+      const caption = el('p', 'Illustration einer nachgestellten Spielszene.');
+      caption.append(el('span', ' Zum Verschieben wischen oder die Pfeiltasten nutzen.', 'pan-hint'));
+      openPanel(place, viewer, caption);
+      viewer.tabIndex = 0;
+      viewer.scrollLeft = (viewer.scrollWidth - viewer.clientWidth) / 2;
+      viewer.focus({ preventScroll: true });
+    },
+    'zoom'
+  );
+  cap.append(icon('pin'), el('span', place), enlarge);
   visual.append(cap);
   const copy = el('section', undefined, 'scene-copy');
   copy.append(lead(shownDate), el('h1', title));
   layout.append(visual, copy);
   game.append(layout);
-  return copy;
+  return { copy, illustration };
 }
 function opening() {
   const o = story.opening;
-  const copy = sceneLayout('kueche-mai', o.place, o.date, o.title);
+  const { copy } = sceneLayout('kueche-mai', o.place, o.date, o.title);
   if (state.stage === 'opening') {
     copy.append(el('p', o.text), el('p', o.rumor));
     const choices = el('fieldset', undefined, 'action-group');
@@ -508,19 +574,165 @@ function mapScreen() {
     go('location');
   });
 }
+function marginEditor(point) {
+  const fold = el('details', undefined, 'margin-editor');
+  const summary = el('summary');
+  const input = el('textarea');
+  input.rows = 3;
+  input.maxLength = 240;
+  input.value = state.margins[point.id] || '';
+  input.setAttribute('aria-label', 'Meine Randnotiz zu „' + point.label + '“');
+  input.placeholder = 'Was willst du Lotte später erzählen oder noch nachprüfen?';
+  const count = el('small');
+  function refresh() {
+    summary.textContent = input.value.trim() ? 'Meine Randnotiz' : 'Eigene Randnotiz schreiben';
+    count.textContent = input.value.length + ' / ' + input.maxLength + ' Zeichen';
+  }
+  input.addEventListener('input', () => {
+    state.margins[point.id] = input.value;
+    refresh();
+    persist();
+  });
+  refresh();
+  fold.append(summary, input, count);
+  return fold;
+}
+
+// Percentages refer to the full illustration above the location caption.
+const markers = {
+  wahllokal: [
+    [50, 72],
+    [80, 82]
+  ],
+  'kueche-mai': [
+    [47, 67],
+    [36, 87]
+  ],
+  kirchhof: [
+    [40, 81],
+    [72, 43]
+  ],
+  druckerei: [
+    [45, 43],
+    [47, 86]
+  ],
+  ring: [
+    [53, 80],
+    [68, 40]
+  ],
+  'kueche-oktober': [
+    [46, 67],
+    [89, 55]
+  ]
+};
+
 function locationScreen() {
   const day = currentDay(),
     site = currentSite();
-  const copy = sceneLayout(site.art, site.place, day.date, site.title);
+  const { copy, illustration } = sceneLayout(site.art, site.place, day.date, site.title);
   copy.append(el('p', site.text));
   if (state.day)
     copy.append(
       el('p', story.recalls[state.day][state.routes[state.day - 1]][state.routes[state.day]], 'relationship')
     );
   const moves = el('fieldset', undefined, 'action-group');
-  moves.append(el('legend', 'Was untersuchst du?'));
+  moves.append(el('legend', 'Wähle im Bild oder in der Liste, was du untersuchst.'));
   const detail = el('section', undefined, 'observation');
+  detail.id = 'observation';
   detail.tabIndex = -1;
+  const next = button('Zum letzten Gespräch', 'primary', () => go('conversation'), 'arrow');
+  const controls = site.points.map((point, index) => {
+    const show = () => {
+      if (!state.notes.includes(point.id)) state.notes.push(point.id);
+      state.detail = point.id;
+      persist();
+      update();
+      detail.focus({ preventScroll: true });
+      detail.scrollIntoView({ block: 'nearest' });
+    };
+    const row = button('', 'choice-row', show);
+    const number = String(index + 1);
+    const dot = button(number, 'look-point', show);
+    const [x, y] = markers[site.art][index];
+    dot.style.left = x + '%';
+    dot.style.top = y + '%';
+    dot.title = point.label;
+    dot.setAttribute('aria-controls', detail.id);
+    row.setAttribute('aria-controls', detail.id);
+    illustration.append(dot);
+    moves.append(row);
+    return { point, row, dot, number };
+  });
+  function update() {
+    const active = site.points.find((x) => x.id === state.detail);
+    detail.hidden = !active;
+    if (active)
+      detail.replaceChildren(
+        lead('In deinem Heft'),
+        el('h2', active.label),
+        el('p', active.text),
+        marginEditor(active)
+      );
+    for (const { point, row, dot, number } of controls) {
+      const collected = state.notes.includes(point.id);
+      const label = number + ' · ' + point.label + (collected ? ' · im Heft' : '');
+      row.replaceChildren(
+        el('span', number, 'point-index'),
+        el('span', point.label),
+        icon(collected ? 'check' : 'arrow')
+      );
+      row.setAttribute('aria-label', label);
+      row.setAttribute('aria-pressed', String(active === point));
+      dot.setAttribute('aria-label', 'Bildpunkt ' + label);
+      dot.setAttribute('aria-pressed', String(active === point));
+      dot.classList.toggle('collected', collected);
+    }
+    next.disabled = !site.points.some((p) => state.notes.includes(p.id));
+  }
+  const actions = el('div', undefined, 'scene-actions');
+  actions.append(
+    next,
+    button('Beleg zum Abend', 'text-btn', () => sources(day.source))
+  );
+  copy.append(moves, detail, actions);
+  update();
+}
+
+function conversationScreen() {
+  const site = currentSite();
+  const encounter = story.conversations[state.day][state.routes[state.day]];
+  const { copy } = sceneLayout(site.art, site.place, currentDay().date, encounter.title);
+  copy.append(el('p', encounter.prompt));
+  const chosen = conversationChoice(state.day);
+  if (!chosen) {
+    const options = el('fieldset', undefined, 'action-group parting');
+    options.append(el('legend', 'Für eine Sache bleibt noch Zeit.'));
+    encounter.choices.forEach((choice, i) => {
+      options.append(
+        button(
+          choice.label,
+          'choice-row',
+          () => {
+            state.talks[state.day] = i;
+            persist();
+            render(false);
+            const reply = game.querySelector('.conversation-reply');
+            reply.focus({ preventScroll: true });
+            reply.scrollIntoView({ block: 'nearest' });
+          },
+          'arrow'
+        )
+      );
+    });
+    copy.append(
+      options,
+      button('Noch einmal umsehen', 'text-btn', () => go('location'))
+    );
+    return;
+  }
+  const reply = el('section', undefined, 'conversation-reply');
+  reply.tabIndex = -1;
+  reply.append(el('h2', chosen.label), el('p', chosen.text), marginEditor(chosen));
   const next = button(
     state.day === 2 ? 'Den Abend abschließen' : 'Zu den Nachrichten',
     'primary',
@@ -531,36 +743,7 @@ function locationScreen() {
     },
     'arrow'
   );
-  function update() {
-    const active = site.points.find((x) => x.id === state.detail);
-    detail.hidden = !active;
-    if (active) detail.replaceChildren(lead('In deinem Heft'), el('h2', active.label), el('p', active.text));
-    for (const [index, control] of [...moves.querySelectorAll('button')].entries()) {
-      const p = site.points[index],
-        collected = state.notes.includes(p.id);
-      control.replaceChildren(document.createTextNode(p.label), icon(collected ? 'check' : 'arrow'));
-      control.setAttribute('aria-label', p.label + (collected ? ' · im Heft' : ''));
-      control.setAttribute('aria-pressed', String(active === p));
-    }
-    next.disabled = !site.points.some((p) => state.notes.includes(p.id));
-  }
-  for (const p of site.points)
-    moves.append(
-      button(p.label, 'choice-row', () => {
-        if (!state.notes.includes(p.id)) state.notes.push(p.id);
-        state.detail = p.id;
-        persist();
-        update();
-        detail.focus();
-      })
-    );
-  const actions = el('div', undefined, 'scene-actions');
-  actions.append(
-    next,
-    button('Beleg zum Abend', 'text-btn', () => sources(day.source))
-  );
-  copy.append(moves, detail, actions);
-  update();
+  copy.append(reply, next);
 }
 function lettersScreen() {
   const bundle = story.letters[state.day];
@@ -572,6 +755,8 @@ function lettersScreen() {
   side.append(icon('letter'), lead('Zwischen den Abenden'), el('h1', bundle.title));
   const sheet = el('div', undefined, 'letter-sheet');
   sheet.append(lead(letter.date), el('p', textForName(letter.text), 'letter-text'));
+  const echo = conversationChoice(state.day)?.echo;
+  if (state.letter === 0 && echo) sheet.append(el('p', echo, 'relationship'));
   if (state.day === 0 && state.letter === 1)
     sheet.append(el('p', story.opening.choices[state.opening].echo, 'relationship'));
   if (state.letter + 1 < letters.length)
@@ -611,13 +796,23 @@ function lettersScreen() {
   game.append(wrap);
 }
 function evidence() {
-  const picked = allPoints.filter((p) => state.notes.includes(p.id));
+  const picked = state.routes.flatMap((route, i) => {
+    const site = story.days[i][route];
+    return entriesForDay(i).map((point) => ({
+      ...point,
+      personal: state.margins[point.id],
+      eventDay: point === site.points[0] ? i : undefined,
+      place: site.place
+    }));
+  });
   // The same event can be witnessed or relayed. Only the player's visited details supply its basis.
   for (const [i, day] of story.days.entries()) {
     const event = day.city.points[0];
     if (!picked.some((p) => p.claim === event.claim))
       picked.push({
         id: 'missing-' + i,
+        eventDay: i,
+        place: day[state.routes[i]].place,
         kind: 'open',
         claim: event.claim,
         basis:
@@ -653,6 +848,7 @@ function render(moveFocus) {
     if (state.stage === 'opening' || state.stage === 'consequence') opening();
     else if (state.stage === 'map') mapScreen();
     else if (state.stage === 'location') locationScreen();
+    else if (state.stage === 'conversation') conversationScreen();
     else if (state.stage === 'letters') lettersScreen();
     else {
       const slot = el('div', undefined, 'workshop-host');

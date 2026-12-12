@@ -108,6 +108,7 @@ class SpielTest(unittest.TestCase):
         press(button("Deinen Abend wählen"))
 
         skipped = index in (2, 5)
+        notes = []
         for day, stop in enumerate(route):
             pin = page.locator(f'[data-stop="{stop}"]')
             if mode == "keyboard":
@@ -120,8 +121,44 @@ class SpielTest(unittest.TestCase):
                 press(pin)
             expect(pin).to_have_attribute("aria-pressed", "true")
             press(button("Diesen Abend hier verbringen"))
-            press(page.locator(".action-group button").nth(1 if day == 2 and skipped else 0))
+            if mode != "mouse":
+                scene = page.locator(".scene-illustration img")
+                scene.evaluate("img => img.decode()")
+                self.assertTrue(scene.evaluate("""img =>
+                    Math.abs(img.clientHeight - img.clientWidth * img.naturalHeight / img.naturalWidth) < 1
+                """))
+                press(button("Vergrößern"))
+                enlarged = page.locator(".full-illustration")
+                enlarged.evaluate("img => img.decode()")
+                self.assertEqual(enlarged.get_attribute("src"), scene.get_attribute("src"))
+                self.assertGreater(enlarged.bounding_box()["width"], scene.bounding_box()["width"])
+                expect(page.locator(".picture-scroll")).to_be_focused()
+                if mode == "touch":
+                    self.assertTrue(page.locator(".picture-scroll").evaluate(
+                        "e => e.scrollLeft > 0 && e.scrollWidth > e.clientWidth"
+                    ))
+                    press(page.locator("#dismiss"))
+                else:
+                    page.keyboard.press("Escape")
+                    expect(button("Vergrößern")).to_be_focused()
+                expect(page.locator("#panel")).not_to_be_visible()
+            point = 1 if day == 2 and skipped else 0
+            selector = ".look-point" if mode == "touch" or day == 1 else ".action-group button"
+            press(page.locator(selector).nth(point))
             expect(page.locator(".observation")).to_be_visible()
+            if day == 0:
+                press(page.locator(".margin-editor summary"))
+                controls.text(page.locator(".margin-editor textarea"), "Am Sonntag habe ich nachgefragt.")
+                page.reload()
+                press(page.locator("#journal"))
+                expect(page.locator(".journal-list")).to_contain_text("Am Sonntag habe ich nachgefragt.")
+                press(page.locator("#dismiss"))
+            press(button("Zum letzten Gespräch"))
+            option = page.locator(".parting button").nth((day + index) % 2)
+            notes.append(option.inner_text())
+            press(option)
+            expect(page.locator(".conversation-reply h2")).to_have_text(notes[-1])
+            expect(page.locator(".parting")).to_have_count(0)
             if day < 2:
                 press(button("Zu den Nachrichten"))
                 expect(page.locator(".letter-text")).to_contain_text("Mika")
@@ -130,14 +167,27 @@ class SpielTest(unittest.TestCase):
             else:
                 press(button("Den Abend abschließen"))
 
-        press(page.get_by_text("Vollständiges Transkript der Lesung", exact=True))
-        expect(page.locator(".hearing details blockquote")).to_have_text(
+        press(page.locator("#lesung-versprechen summary"))
+        expect(page.locator("#lesung-versprechen blockquote")).to_have_text(
+            "„Deshalb versprechen die Genannten heute allen Bürgern, ihre ganze Kraft und Autorität dafür "
+            "einzusetzen, dass dieser Dialog nicht nur im Bezirk Leipzig, sondern auch mit unserer Regierung "
+            "geführt wird.“"
+        )
+        press(page.locator("#lesung-bitte summary"))
+        expect(page.locator("#lesung-bitte blockquote")).to_have_text(
             "„Wir bitten Sie dringend um Besonnenheit, damit der friedliche Dialog möglich wird.“"
         )
-        page.wait_for_function("document.querySelector('audio')?.duration > 0")
+        expect(page.locator("audio")).to_have_count(2)
+        page.wait_for_function("[...document.querySelectorAll('audio')].every(a => a.duration > 0)")
         press(page.locator("#hear-address-0"))
         press(page.locator("#hear-promise-0"))
         press(button("Zurück an Lottes Küchentisch"))
+        expect(page.locator(".report-personal")).to_contain_text("Am Sonntag habe ich nachgefragt.")
+        if mode == "touch":
+            press(page.locator("#claim-0"))
+            press(button("Randnotiz übernehmen"))
+            expect(page.locator("#wording-0")).to_have_value("Am Sonntag habe ich nachgefragt.")
+            press(page.locator("#claim-0"))
 
         note = "missing-2" if skipped else "okt-zug" if route[2] == "city" else "okt-ankunft"
         pick = page.locator(f'.report-pick input[value="{note}"]')
@@ -173,7 +223,18 @@ class SpielTest(unittest.TestCase):
         press(afterword.locator("summary"))
         expect(afterword).to_contain_text("70.000")
         expect(afterword).to_contain_text("23. Oktober 1989")
-        expect(afterword.locator("a")).to_have_count(3)
+        expect(afterword.locator("p a")).to_have_count(4)
+        expect(afterword.locator("figcaption")).to_contain_text("Zeitgenössisches Foto · Leipzig, 23. Oktober 1989")
+        photo = afterword.locator(".archive-photo img")
+        photo.scroll_into_view_if_needed()
+        photo.evaluate("img => img.decode()")
+        expect(afterword).to_contain_text("Gesine Oltmanns")
+        for day, stop in enumerate(route):
+            category = "selbst gesehen" if stop == "city" else "von jemandem erfahren"
+            if day == 2 and skipped:
+                category = "noch ungeklärt"
+            expect(afterword.locator(".report-memory strong").nth(day)).to_have_text("Im Spiel · " + category)
+        expect(afterword.locator(".report-memory em").last).to_have_text("Am Karl-Marx-Platz zogen Menschen über den Ring.")
         self.assertEqual(errors, [])
 
 

@@ -6,7 +6,7 @@ const story = {
     title: 'Der Mantel am Haken',
     place: 'Küche bei Großmutter Lotte',
     date: 'Sonntag, 7. Mai 1989',
-    text: 'Der Kartoffeltopf klappert auf dem Herd. Du bist siebzehn und lernst in einer Leipziger Druckerei. Heute ist Kommunalwahl. Auf dem Stimmzettel steht eine gemeinsame Liste der Nationalen Front. Deine Schwester Jutta steht schon im Mantel da. Sie hat Frau Engel aus dem dritten Stock versprochen, mit ihr zur Auszählung in die Schule zu gehen. Frau Engel mag dort nicht allein in der Tür stehen.',
+    text: 'Der Kartoffeltopf klappert auf dem Herd. Du bist siebzehn und lernst in einer Leipziger Druckerei. Heute ist Kommunalwahl. Auf dem Stimmzettel steht eine einzige Liste, die der Nationalen Front. Wer mit Nein stimmen will, muss jeden Namen einzeln durchstreichen. Deine Schwester Jutta steht schon im Mantel da. Sie hat Frau Engel aus dem dritten Stock versprochen, mit ihr zur öffentlichen Auszählung in die Schule zu gehen. Frau Engel mag dort nicht allein in der Tür stehen.',
     rumor:
       'Gerade hat der Nachbarsjunge vom Hof heraufgerufen: „An der Schule ist längst Schluss!“ Du hast ihn durchs offene Fenster gehört. „Dann kann ich doch hier essen?“, fragt Jutta. Großmutter Lotte hat den Schöpflöffel schon in der Hand. „Woher weißt du, dass das stimmt?“',
     choices: [
@@ -284,6 +284,168 @@ story.recalls = [
     home: {
       city: 'Jutta braucht ein Blatt. Du ziehst eins von Ruths schmalen Druckereipapieren aus der Tasche. „Heb die Rückseite für mich auf“, sagt Jutta. „Da kann ich meinen Teil hinschreiben.“',
       home: 'Ruth dreht die Brotdose um. Zwei schmale Streifen Ausschussbogen stecken unter dem Gummiband. „Wie in der Druckerei. Einen für das, was ich dir sagen kann. Den anderen lassen wir erst mal frei.“'
+    }
+  }
+];
+
+// A final conversation at the chosen location. The answer becomes a separate source in the notebook.
+story.conversations = [
+  {
+    city: {
+      title: 'Noch eine Minute im Schulflur',
+      prompt:
+        'Der Hausmeister drückt die schwere Tür auf. Jutta hat ihren Zettel zweimal gefaltet. Am anderen Ende des Flurs zieht Frau Engel ihre Jacke an. Nur eine von beiden kannst du noch abfangen.',
+      choices: [
+        {
+          id: 'mai-strich',
+          label: 'Jutta fragen, was der doppelte Strich bedeutet',
+          text: '„Da hat jemand gehustet. Ich konnte die Zahl nicht verstehen.“ Jutta streicht mit dem Fingernagel über zwei Bleistiftstriche. „Ich wollte es noch mal hören. Dann kam schon die nächste Zahl.“ Ihr zeichnet einen kleinen Kreis um die Stelle.',
+          claim: 'Jutta war sich bei einer Zahl auf ihrem Zettel unsicher.',
+          kind: 'heard',
+          basis:
+            'Im Flur erzählte dir Jutta, welche Zahl sie beim Mitschreiben nicht richtig verstanden hatte.',
+          echo: 'Jutta hat den Kreis auf dem Einkaufszettel im Juni noch einmal nachgezogen. „Falls sich nachher jemand wundert, warum ich keine Summe druntergesetzt habe.“'
+        },
+        {
+          id: 'mai-bank',
+          label: 'Frau Engel fragen, wie weit sie sehen konnte',
+          text: 'Frau Engel dreht sich an der Tür noch einmal um. „Von der ersten Bank aus konnte ich auf den Tisch schauen. Dann hat sich der Herr mit der Aktentasche genau vor mich gestellt. Ich habe mich nicht getraut, ihn wegzubitten.“',
+          claim: 'Frau Engel konnte den Zähltisch zeitweise nicht sehen.',
+          kind: 'heard',
+          basis: 'Du hast Frau Engel im Schulflur nach ihrer Sicht von der ersten Bank gefragt.',
+          echo: 'Im Juni drückt dir Frau Engel im Hof einen Zettel in die Hand. „Das mit der Aktentasche kannst du ruhig erzählen. Beim nächsten Mal bitte ich den Mann, sich hinzusetzen.“'
+        }
+      ]
+    },
+    home: {
+      title: 'Eine Seite bleibt bei euch',
+      prompt:
+        'Ruth hat ein Stück Kohlepapier zwischen zwei Blätter gelegt. Während sie schreibt, entsteht darunter eine blassblaue Kopie. „Der erste Bogen bleibt bei Lotte. Was machen wir mit dem zweiten?“',
+      choices: [
+        {
+          id: 'mai-kopie',
+          label: 'Den Durchschlag zu Frau Engel hinaufbringen lassen',
+          text: 'Lotte klingelt oben. Kurz darauf kommt Frau Engel zu euch herunter, den Bogen in der Hand. „Gut, dass ich das hier noch mal lesen kann.“ Sie setzt ihre Initialen neben die Zeile über ihren Platz in der ersten Reihe.',
+          claim: 'Frau Engel zeichnete auf der Kopie eine Zeile über ihren Platz im Schulzimmer ab.',
+          kind: 'seen',
+          basis:
+            'Am Küchentisch hast du gesehen, wie Frau Engel ihre Initialen neben eine einzelne Zeile setzte.',
+          echo: 'Frau Engel holt im Juni zwei weitere Bögen Kohlepapier aus dem Schrank. „Wenn wieder jemand etwas von mir aufschreibt, möchte ich das abends noch einmal lesen.“'
+        },
+        {
+          id: 'mai-umschlag',
+          label: 'Ruth um einen Umschlag für den Durchschlag bitten',
+          text: 'Ruth holt einen braunen Umschlag aus ihrer Tasche. „Und was schreiben wir außen drauf?“ Du schreibst das Datum und „Nur für Lotte“. Lotte legt den Umschlag zwischen die Kochbücher. Ruth nimmt bloß ihr Kohlepapier mit.',
+          claim: 'Der Durchschlag blieb am Wahlabend in Lottes Küche.',
+          kind: 'seen',
+          basis: 'Du hast den Umschlag selbst beschriftet und gesehen, wohin Lotte ihn legte.',
+          echo: 'Beim Backen zieht Lotte im Juni den Umschlag zwischen den Kochbüchern hervor. „Gut, dass der Tag draufsteht. Ich hätte steif und fest behauptet, das war am Montag.“'
+        }
+      ]
+    }
+  },
+  {
+    city: {
+      title: 'Im Blick der Kamera',
+      prompt:
+        'Ein Kameramann schwenkt in eure Richtung. Jutta tritt einen Schritt hinter dich. „Bin ich da jetzt drauf?“ Die Kirchentür fällt zu. Ihr habt nur ein paar Sekunden, bevor die Menge euch weiterschiebt.',
+      choices: [
+        {
+          id: 'sep-kamera',
+          label: 'Der Kamera mit dem Blick folgen',
+          text: 'Du siehst die dunkle Linse kurz von vorn, dann dreht sich der Mann zur Straße. Jutta fragt noch einmal. Du versuchst dir das Bild auf einem Fernseher vorzustellen. Wie viel von euch beiden hineinpasste, kannst du von hier aus nicht erkennen.',
+          claim: 'War Jutta auf einer Fernsehaufnahme zu erkennen?',
+          kind: 'open',
+          basis:
+            'Du hast gesehen, wohin der Kameramann schwenkte. Du konntest weder durch seinen Sucher schauen noch die Aufnahme sehen.',
+          echo: 'Jutta hat sich bei ihrer Nachbarin eine Nachrichtensendung angesehen. „Da war ich nicht zu sehen. Aber vielleicht hat der Mann mehr gefilmt, als sie gezeigt haben.“'
+        },
+        {
+          id: 'sep-abrede',
+          label: 'Jutta fragen, was du über sie erzählen darfst',
+          text: '„Oma darf es wissen. In der Druckerei erzählst du bitte bloß, wo du selber warst.“ Jutta wartet, bis du nickst. Dann nimmt sie dich beim Arm und ihr lasst die anderen erst einmal vorbei.',
+          claim: 'Jutta bat mich, ihren Namen in der Druckerei für mich zu behalten.',
+          kind: 'heard',
+          basis: 'Jutta hat dir auf dem Kirchhof selbst gesagt, wem sie von ihrem Abend erzählen möchte.',
+          echo: 'Jutta hat für Lotte eine Ecke ihrer Postkarte freigelassen. „Was ich ihr erzählen will, schreibe ich selbst dazu.“'
+        }
+      ]
+    },
+    home: {
+      title: 'Die letzte Zeile vor Schichtbeginn',
+      prompt:
+        'Die Tür zum Maschinensaal geht auf. Ines muss zurück an ihren Platz. „Eine Minute noch“, sagt Ruth. „Dann müssen wir wissen, was mit den beiden Papierstreifen passiert.“',
+      choices: [
+        {
+          id: 'sep-name',
+          label: 'Ines entscheiden lassen, was unter der Zeile steht',
+          text: 'Ines nimmt den Bleistift. Langsam schreibt sie ihren Vornamen. „Das ist fürs Heft hier am Tisch. Wenn ihr etwas davon druckt, will ich vorher die ganze Seite sehen.“ Dann läuft sie zur Maschine.',
+          claim: 'Ines schrieb ihren Vornamen unter die Notiz für den Pausenraum.',
+          kind: 'seen',
+          basis:
+            'Du saßt am Tisch, als Ines ihren Namen unter die Notiz schrieb. Für den Druck wollte sie den ganzen Text lesen.',
+          echo: 'Im September reicht Ines dir einen Probeabzug zurück. Sie hat einen Kreis um die leere Zeile für den Namen gezogen. „Danke, dass ihr gewartet habt.“'
+        },
+        {
+          id: 'sep-herkunft',
+          label: 'Beim Kollegen nachhaken, wen er mit „alle“ meint',
+          text: 'Der Kollege bleibt in der Tür stehen. „Na, mein Bruder und die zwei aus seiner Schicht. Mit denen hab ich gestern geredet.“ Er liest seinen Satz noch einmal, nimmt den Streifen und streicht das erste Wort durch.',
+          claim: 'Der Kollege berief sich auf drei Gesprächspartner.',
+          kind: 'heard',
+          basis:
+            'Im Pausenraum nannte der Kollege seinen Bruder und zwei weitere Personen. Du hast mit diesen dreien selbst nicht gesprochen.',
+          echo: 'Der Kollege hängt dir am Morgen einen schmalen Streifen an den Spind. „Drei“, steht darauf. Aus dem Wort „alle“ ist eine Zahl geworden.'
+        }
+      ]
+    }
+  },
+  {
+    city: {
+      title: 'Der leere Platz am Bordstein',
+      prompt:
+        'Ein paar Schritte lang musst du ausweichen. Als du dich umdrehst, siehst du Jutta nicht mehr. Eine Stimme hinter dir sagt, deine Schwester sei schon auf dem Heimweg. Du erkennst die Stimme nicht.',
+      choices: [
+        {
+          id: 'okt-treffen',
+          label: 'Am vereinbarten Bordstein auf Jutta warten',
+          text: 'Du stellst dich wieder an die Bordsteinkante. Es dauert. Dann entdeckst du Jutta im Licht einer Laterne. „Ich hab deinen Kragen gesehen“, ruft sie. „An der Jacke hätte ich dich fast mit einer anderen verwechselt.“ Ihr geht zusammen nach Hause.',
+          claim: 'Am vereinbarten Platz traf ich Jutta wieder.',
+          kind: 'seen',
+          basis: 'Du hast am Bordstein auf Jutta gewartet und sie dort selbst wiedergetroffen.'
+        },
+        {
+          id: 'okt-stimme',
+          label: 'Die Stimme fragen, woran sie Jutta erkannt hat',
+          text: 'Eine Frau wendet sich um. „An dem kurzen Haar. Und der Tasche.“ Sie zeigt auf eine junge Frau, die dir fremd ist. Hinter dir hörst du auf einmal ein vertrautes Räuspern. Jutta steht wieder am Bordstein. „Komm, Oma wartet.“',
+          claim: 'Die Frau am Ring hatte eine andere Person für Jutta gehalten.',
+          kind: 'seen',
+          basis: 'Die Frau zeigte dir die Person. Du konntest selbst erkennen, dass es jemand anderes war.'
+        }
+      ]
+    },
+    home: {
+      title: 'Schritte auf der Treppe',
+      prompt:
+        'Zwei kurze Schritte, eine Pause, noch ein Schritt. „Das ist sie“, sagt Lotte und greift nach dem warmen Teller. Die Schritte halten vor eurer Tür. Dann ist es still.',
+      choices: [
+        {
+          id: 'okt-tuer',
+          label: 'Aufmachen und nachsehen, wer vor der Tür steht',
+          text: 'Vor dir steht Frau Engel. Sie will nur wissen, ob ihr noch wach seid. Ihr rückt einen Stuhl an den Tisch. Erst als der Tee in der Kanne kalt ist, kommt Jutta herein. Lotte stellt den Teller vor sie und setzt sich ganz dicht neben sie.',
+          claim: 'Es war Frau Engel, die zuerst vor unserer Tür stand.',
+          kind: 'seen',
+          basis: 'Du hast die Tür selbst geöffnet. Jutta kam erst später in die Küche.'
+        },
+        {
+          id: 'okt-rufen',
+          label: 'Durch die Tür fragen, wer da ist',
+          text: '„Frau Engel. Schlafen Sie schon?“ Lotte stellt den Teller wieder auf den Topf und ruft sie herein. Viel später dreht sich ein Schlüssel im Schloss. Jutta setzt sich an den Tisch. „Warum ist denn hier noch überall Licht?“',
+          claim: 'Die Person vor der Tür meldete sich als Frau Engel.',
+          kind: 'heard',
+          basis:
+            'Durch die geschlossene Tür hast du zuerst nur die Antwort gehört. Jutta kam später mit ihrem eigenen Schlüssel.'
+        }
+      ]
     }
   }
 ];

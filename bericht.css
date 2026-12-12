@@ -14,7 +14,7 @@
   box-shadow:
     0 3px 0 -1px #e4dcc7,
     0 4px 0 -1px var(--sheet-line);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--sans);
   font-size: 1.08rem;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -33,24 +33,18 @@
 }
 .report-sheet > h2 {
   max-width: 22ch;
-  font:
-    normal clamp(2.1rem, 5vw, 4rem) / 1.01 Georgia,
-    serif;
+  font: 400 clamp(2.1rem, 5vw, 4rem) / 1.01 var(--serif);
   letter-spacing: -0.045em;
   text-wrap: balance;
   margin-bottom: 1rem;
 }
 .report-sheet h3 {
-  font:
-    bold 1.15rem/1.35 Georgia,
-    serif;
+  font: 400 1.35rem/1.3 var(--serif);
 }
 .report-sheet .eyebrow,
 .report-sheet .report-category {
   color: var(--sheet-accent);
-  font:
-    700 0.76rem/1.45 system-ui,
-    sans-serif;
+  font: 700 0.76rem/1.45 var(--sans);
   letter-spacing: 0.085em;
   text-transform: uppercase;
 }
@@ -81,9 +75,7 @@
   width: 100%;
   margin: 0.15rem 0 1rem;
   color: var(--sheet-ink);
-  font:
-    700 0.92rem/1.5 system-ui,
-    sans-serif;
+  font: 700 1rem/1.5 var(--sans);
 }
 .report-sheet :is(input[type='text'], select, textarea) {
   display: block;
@@ -96,16 +88,13 @@
   padding: 0.58rem 0.75rem;
   background: #fffdf7;
   color: var(--sheet-ink);
-  font:
-    1.04rem/1.45 Georgia,
-    serif;
+  font: 1.05rem/1.45 var(--sans);
 }
 .report-sheet textarea {
   resize: vertical;
 }
 .report-sheet select {
   max-width: 24rem;
-  font-family: system-ui, sans-serif;
   font-size: 1rem;
 }
 .report-sheet ::placeholder {
@@ -134,16 +123,12 @@
 }
 .report-sheet .report-pick {
   padding: 0.85rem 0.65rem;
-  font:
-    bold 1.08rem/1.4 Georgia,
-    serif;
+  font: 600 1.1rem/1.4 var(--sans);
 }
 .report-sheet .report-choice {
   align-items: center;
   padding: 0.45rem 0.3rem;
-  font:
-    1rem/1.45 system-ui,
-    sans-serif;
+  font: 1.05rem/1.45 var(--sans);
 }
 .report-sheet :is(input[type='checkbox'], input[type='radio']) {
   appearance: auto;
@@ -165,9 +150,7 @@
 }
 .report-sheet .signature {
   margin: 1rem 0 1.3rem;
-  font:
-    italic 1.18rem/1.45 Georgia,
-    serif;
+  font: italic 1.18rem/1.45 var(--serif);
   color: var(--sheet-accent);
 }
 .report-sheet :is(.primary, .secondary) {
@@ -175,9 +158,7 @@
   min-height: 2.85rem;
   padding: 0.65rem 1rem;
   border-radius: 2px;
-  font:
-    650 1rem/1.4 system-ui,
-    sans-serif;
+  font: 600 1.03rem/1.4 var(--sans);
   text-align: left;
   cursor: pointer;
 }
@@ -200,9 +181,7 @@
   background: #e8ecdf;
 }
 .report-sheet .form-message {
-  font:
-    600 0.95rem/1.45 system-ui,
-    sans-serif;
+  font: 600 1rem/1.45 var(--sans);
   color: var(--sheet-red);
 }
 .report-sheet .form-message:empty {
@@ -213,9 +192,7 @@
   padding: 0.3rem 0 0.3rem clamp(0.8rem, 3vw, 1.65rem);
   border-inline-start: 4px solid var(--sheet-red);
   color: var(--sheet-ink);
-  font:
-    italic clamp(1.4rem, 3vw, 2rem) / 1.32 Georgia,
-    serif;
+  font: italic clamp(1.4rem, 3vw, 2rem) / 1.32 var(--serif);
 }
 .report-sheet .report-receipt {
   margin: 1.3rem 0;
@@ -234,9 +211,7 @@
 }
 .report-sheet legend {
   padding: 0 0.4rem;
-  font:
-    bold 1.12rem/1.4 Georgia,
-    serif;
+  font: 400 1.2rem/1.4 var(--serif);
 }
 .report-sheet details {
   margin: 0.35rem 0 0.7rem;
@@ -248,9 +223,7 @@
   min-height: 2.75rem;
   padding: 0.65rem 0.25rem;
   color: var(--sheet-accent);
-  font:
-    650 0.97rem/1.45 system-ui,
-    sans-serif;
+  font: 600 1.03rem/1.45 var(--sans);
   cursor: pointer;
 }
 .report-sheet summary:hover {
@@ -276,9 +249,7 @@
   box-shadow: 3px 3px 0 #e7dfc9;
 }
 .report-sheet .manuscript h3 {
-  font:
-    normal clamp(1.65rem, 3vw, 2.2rem) / 1.15 Georgia,
-    serif;
+  font: 400 clamp(1.65rem, 3vw, 2.2rem) / 1.15 var(--serif);
   border-bottom: 1px solid var(--sheet-line);
   padding-bottom: 0.75rem;
 }
@@ -289,6 +260,56 @@
 .report-sheet .manuscript .signature {
   margin: 1.3rem 0 0;
   text-align: right;
+}
+.report-personal {
+  margin-bottom: 0.85rem;
+  padding: 0.75rem 1rem;
+  background: #fffaf0;
+  border-left: 3px solid var(--sheet-red);
+}
+.report-personal > strong {
+  color: var(--sheet-red);
+  font-size: 0.95rem;
+}
+.report-personal > p:first-of-type {
+  font: italic 1.13rem/1.45 var(--serif);
+}
+.report-personal .form-message:not(:empty) {
+  margin: 0.6rem 0 0;
+}
+.report-order ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid var(--sheet-line);
+}
+.report-order li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--sheet-line);
+  line-height: 1.35;
+}
+.report-order .report-category {
+  display: block;
+  margin-bottom: 0.15rem;
+}
+.report-order button {
+  min-height: 44px;
+  background: transparent;
+  border: 1px solid var(--sheet-accent);
+  color: var(--sheet-accent);
+  font: 1.4rem/1 var(--sans);
+}
+.report-order button:enabled:hover {
+  background: #e7ece0;
+}
+.report-order .report-moved {
+  color: var(--sheet-accent);
+  font-size: 0.97rem;
+  font-weight: 600;
 }
 
 @media (max-width: 38rem) {
@@ -303,6 +324,15 @@
   }
   .report-sheet .report-submitted {
     margin-top: 1rem;
+  }
+  .report-order li {
+    grid-template-columns: 1fr 44px 44px;
+  }
+  .report-order li > div {
+    grid-column: 1 / -1;
+  }
+  .report-order .move-up {
+    grid-column: 2;
   }
 }
 
@@ -335,6 +365,17 @@
 }
 .report-sheet .report-afterword p {
   max-width: 62ch;
+}
+.report-sheet .report-afterword h3 {
+  margin-top: 1.4rem;
+}
+.report-sheet .report-memory {
+  border-left: 3px solid var(--sheet-accent);
+  padding: 0.6rem 1rem;
+  background: #ede9da;
+}
+.report-sheet .report-memory strong {
+  color: var(--sheet-accent);
 }
 .report-sheet .report-afterword a {
   color: var(--sheet-accent);

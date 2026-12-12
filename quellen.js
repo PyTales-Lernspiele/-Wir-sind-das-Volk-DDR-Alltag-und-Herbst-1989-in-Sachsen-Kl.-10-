@@ -86,8 +86,8 @@
       provenance:
         'Gemeinsamer Aufruf von Kurt Masur, Bernd-Lutz Lange, Peter Zimmermann, Kurt Meyer, Jochen Pommert und Roland Wötzel. In Leipzig über den Stadtfunk verbreitet. Textwiedergabe durch das DHM.',
       locator:
-        'Schlusssatz, DHM F4006. „Wir bitten Sie dringend um Besonnenheit, damit der friedliche Dialog möglich wird.“ Der Kommentar M3004 beschreibt die Übertragung durch Stadtlautsprecher.',
-      note: 'In der Hörübung hörst du eine für dieses Spiel erstellte Lesung des letzten Satzes. Eine Bitte lässt offen, wie die Angesprochenen handeln werden.',
+        'DHM F4005 beginnt mit „Deshalb versprechen die Genannten“. Der Schlusssatz F4006 beginnt mit „Wir bitten Sie dringend um Besonnenheit“. Der Kommentar M3004 beschreibt die Übertragung durch Stadtlautsprecher.',
+      note: 'In der Hörübung stehen beide Auszüge im Wortlaut mit einer heutigen synthetischen Lesung. Die Sechs versprechen, sich für ein Gespräch einzusetzen. Wie die Angesprochenen reagieren, bleibt offen.',
       url: dhm + '#L245-L249',
       secondaryUrl: dhm + '#L554-L558'
     },

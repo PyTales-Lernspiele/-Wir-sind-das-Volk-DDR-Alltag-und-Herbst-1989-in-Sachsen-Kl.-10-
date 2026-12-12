@@ -368,16 +368,13 @@ header button:focus-visible {
   min-height: clamp(402px, 35vw, 555px);
   border-left: 1px solid #a6a28e;
 }
-.cover-art img,
-.scene-picture img {
+.cover-art img {
   display: block;
   width: 100%;
   height: 100%;
   position: absolute;
   inset: 0;
   object-fit: cover;
-}
-.cover-art img {
   object-position: 55% 52%;
 }
 .location-label {
@@ -541,10 +538,19 @@ header button:focus-visible {
   gap: clamp(24px, 4.2vw, 68px);
 }
 .scene-picture {
-  aspect-ratio: 1.15/1;
   border: 1px solid #aca893;
   position: sticky;
   top: 24px;
+}
+.scene-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.scene-picture .location-label {
+  display: flex;
+  position: static;
+  padding: 0.5rem 0.8rem;
 }
 .scene-copy {
   max-width: 68ch;
@@ -817,9 +823,10 @@ header button:focus-visible {
   margin-top: 1.4rem;
 }
 .preview-image {
+  display: block;
   width: 100%;
   max-height: 34vh;
-  object-fit: cover;
+  object-fit: contain;
   margin: 0.6rem 0;
 }
 .journal-list {
@@ -872,9 +879,6 @@ header button:focus-visible {
   }
   .scene-layout {
     grid-template-columns: 0.75fr 1fr;
-  }
-  .scene-picture {
-    aspect-ratio: 0.86;
   }
   .chapter-info strong {
     font-size: 1.12rem;
@@ -979,7 +983,6 @@ header button:focus-visible {
     position: relative;
     top: 0;
     width: 100%;
-    aspect-ratio: 2.25;
   }
   .scene-copy {
     width: 100%;
@@ -1130,4 +1133,208 @@ header button:focus-visible {
 }
 .old-notes li {
   margin: 0.5rem 0;
+}
+
+/* The map and the scene use the same keyboard and touch targets. */
+.scene-illustration {
+  position: relative;
+}
+.scene-picture .location-label {
+  min-height: 46px;
+  padding: 0 0.6rem 0 0.8rem;
+}
+.enlarge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  padding: 0.4rem;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: 600 0.86rem var(--sans);
+  min-height: 44px;
+}
+.enlarge .icon {
+  width: 18px;
+  height: 18px;
+}
+.enlarge:hover {
+  text-decoration: underline;
+}
+.enlarge:focus-visible {
+  outline-color: #f0c780;
+  outline-offset: -3px;
+}
+#panel:has(.full-illustration) {
+  width: min(1050px, max(846px, 97dvh), calc(100vw - 24px));
+  max-height: 96dvh;
+}
+#panel-body:has(.full-illustration) {
+  padding: 0;
+  background: #e8e4d6;
+}
+.picture-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: 76dvh;
+}
+.picture-scroll:focus-visible {
+  outline: 3px solid #f0c780;
+  outline-offset: -3px;
+}
+.full-illustration {
+  display: block;
+  width: max(100%, min(185vw, 820px));
+  height: auto;
+}
+#panel-body .picture-scroll + p {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  font-size: 0.94rem;
+}
+@media (min-width: 860px) and (min-height: 840px) {
+  .pan-hint {
+    display: none;
+  }
+}
+.look-point {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  isolation: isolate;
+  color: #fffef7;
+  font: 700 1rem var(--sans);
+}
+.look-point::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 5px;
+  background: var(--teal);
+  border: 2px solid #fff9e8;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #142b30a8;
+}
+.look-point.collected::before {
+  background: #f0c780;
+  border-color: var(--teal);
+}
+.look-point.collected {
+  color: #152f30;
+}
+.look-point[aria-pressed='true']::before,
+.look-point:hover::before {
+  inset: 2px;
+  border-width: 3px;
+}
+.look-point:focus-visible {
+  outline-color: white;
+  box-shadow: 0 0 0 5px var(--ink);
+  outline-offset: 0;
+}
+.point-index {
+  display: grid;
+  flex: 0 0 1.55rem;
+  place-items: center;
+  height: 1.55rem;
+  background: var(--teal);
+  color: #fffdf5;
+  font-size: 0.9rem;
+  border-radius: 50%;
+}
+.choice-row:has(.point-index) {
+  justify-content: flex-start;
+}
+.choice-row .point-index ~ .icon {
+  margin-left: auto;
+}
+.choice-row[aria-pressed='true'] .point-index {
+  background: #f0c780;
+  color: #152f30;
+}
+.conversation-reply {
+  margin: 1.2rem 0;
+  padding: 1rem 1.2rem 0.6rem;
+  background: #eee8d7;
+  border-left: 3px solid var(--red);
+  scroll-margin-block: 4rem;
+}
+.conversation-reply:focus {
+  outline: none;
+}
+.conversation-reply h2 {
+  margin: 0 0 0.65rem;
+  font: 400 1.45rem/1.18 var(--serif);
+}
+.margin-editor {
+  margin-top: 0.65rem;
+}
+.margin-editor summary,
+.journal-fold summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0.65rem 0;
+  font: 600 1rem/1.4 var(--sans);
+  color: var(--teal);
+}
+.journal-fold summary:hover,
+.margin-editor summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+.margin-editor textarea {
+  width: 100%;
+  display: block;
+  padding: 0.75rem;
+  resize: vertical;
+  color: var(--ink);
+  background: var(--light);
+  border: 1px solid #848a77;
+  font:
+    1rem/1.55 Georgia,
+    serif;
+}
+.margin-editor textarea::placeholder {
+  color: var(--muted);
+}
+.margin-editor small {
+  display: block;
+  text-align: right;
+  font-size: 0.85rem;
+  padding-block: 0.3rem;
+}
+.letter-sheet .relationship {
+  margin-bottom: 1.3rem;
+}
+.journal-fold {
+  margin-top: 0.3rem;
+}
+.journal-fold p {
+  margin-bottom: 0.8rem;
+}
+.journal-list .margin-quote {
+  border-inline-start: 2px solid var(--red);
+  padding-left: 0.7rem;
+  font: italic 1.12rem/1.4 var(--serif);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#panel-body,
+.letter-text,
+.action-group legend {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 380px) {
+  .enlarge {
+    gap: 0.22rem;
+    padding-inline: 0.25rem;
+  }
 }
